@@ -1,0 +1,37 @@
+
+# React
+node_modules/
+dist/
+build/
+.env
+.env.local
+.env.*.local
+
+# Spring Boot
+target/
+*.class
+*.jar
+*.war
+
+# Android / Kotlin
+.gradle/
+.idea/
+*.iml
+local.properties
+build/
+.cxx/
+.externalNativeBuild/
+captures/
+*.apk
+*.aab
+
+# Backend generated data
+backend/data/
+
+# Logs
+*.log
+
+# IDE and OS
+.vscode/
+.DS_Store
+Thumbs.db

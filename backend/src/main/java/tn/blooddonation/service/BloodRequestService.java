@@ -1,0 +1,164 @@
+package tn.blooddonation.service;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.blooddonation.dto.BloodRequestDto;
+import tn.blooddonation.dto.RequestStatsDto;
+import tn.blooddonation.dto.TimelinePointDto;
+import tn.blooddonation.entity.*;
+import tn.blooddonation.exception.ApiException;
+import tn.blooddonation.repository.BloodRequestRepository;
+import tn.blooddonation.repository.HospitalRepository;
+import tn.blooddonation.repository.RequestSpecs;
+import tn.blooddonation.repository.UserRepository;
+
+@Service
+public class BloodRequestService {
+    private final BloodRequestRepository requests;
+    private final HospitalRepository hospitals;
+    private final UserRepository users;
+    private final AuditService audit;
+
+    private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+    private static final int EXPORT_LIMIT = 10_000;
+
+    public BloodRequestService(BloodRequestRepository requests, HospitalRepository hospitals,
+                               UserRepository users, AuditService audit) {
+        this.requests = requests; this.hospitals = hospitals; this.users = users; this.audit = audit;
+    }
+
+    // ------------------------------------------------------------ hospital side
+
+    /** Only a VERIFIED hospital may publish blood requests. */
+    @Transactional
+    public BloodRequest create(Long userId, BloodRequestDto dto) {
+        Hospital h = hospitals.findByOwnerId(userId)
+                .orElseThrow(() -> ApiException.conflict("Register your hospital before publishing blood requests."));
+        if (h.getStatus() != HospitalStatus.VERIFIED)
+            throw ApiException.forbidden("Your hospital must be verified by an administrator before you can publish blood requests.");
+        checkDate(dto.neededBy());
+        BloodRequest r = new BloodRequest();
+        r.setHospital(h);
+        apply(r, dto);
+        return requests.save(r);
+    }
+
+    @Transactional(readOnly = true)
+    public List<BloodRequest> mine(Long userId, RequestStatus status) {
+        return hospitals.findByOwnerId(userId)
+                .map(h -> requests.findByHospitalIdOrderByCreatedAtDesc(h.getId()).stream()
+                        .filter(r -> status == null || r.getStatus() == status).toList())
+                .orElse(List.of());
+    }
+
+    @Transactional
+    public BloodRequest update(Long userId, Long id, BloodRequestDto dto) {
+        BloodRequest r = owned(userId, id);
+        if (!r.isOpen()) throw ApiException.conflict("Only an open request can be edited.");
+        checkDate(dto.neededBy());
+        apply(r, dto);
+        return r;
+    }
+
+    /** The hospital closes its own open request as FULFILLED or CANCELLED. */
+    @Transactional
+    public BloodRequest close(Long userId, Long id, RequestStatus status) {
+        if (status != RequestStatus.FULFILLED && status != RequestStatus.CANCELLED)
+            throw ApiException.badRequest("A request can only be marked as fulfilled or cancelled.");
+        BloodRequest r = owned(userId, id);
+        if (!r.isOpen()) throw ApiException.conflict("This request is already closed.");
+        r.close(status);
+        return r;
+    }
+
+    // ------------------------------------------------------------ admin side
+
+    /** Filtering, sorting and paging all happen in the database. */
+    @Transactional(readOnly = true)
+    public Page<BloodRequest> adminPage(RequestStatus status, BloodGroup group, Urgency urgency, String q, int page, int size) {
+        return requests.findAll(RequestSpecs.filter(status, group, urgency, q), PageRequest.of(page, size, NEWEST_FIRST));
+    }
+
+    /** Same filters, no paging (capped) - used by the CSV export. */
+    @Transactional(readOnly = true)
+    public List<BloodRequest> adminExport(RequestStatus status, BloodGroup group, Urgency urgency, String q) {
+        return requests.findAll(RequestSpecs.filter(status, group, urgency, q), PageRequest.of(0, EXPORT_LIMIT, NEWEST_FIRST)).getContent();
+    }
+
+    /** Moderation: the administrator cancels an open request and must give a reason (audited). */
+    @Transactional
+    public BloodRequest adminCancel(Long adminId, Long id, String reason) {
+        User admin = users.findById(adminId).orElseThrow(() -> ApiException.unauthorized("Authentication required."));
+        BloodRequest r = requests.findById(id).orElseThrow(() -> ApiException.notFound("Blood request not found."));
+        if (!r.isOpen()) throw ApiException.conflict("This request is already closed.");
+        r.cancelByAdmin(admin, reason.trim());
+        audit.record(admin, AuditAction.REQUEST_CANCELLED_BY_ADMIN, "BloodRequest", r.getId(),
+                r.getUnitsNeeded() + " x " + r.getBloodGroup().getLabel() + " - " + r.getHospital().getName() + " - reason: " + r.getCancelReason());
+        return r;
+    }
+
+    /** Requests published / fulfilled / cancelled per day over the last {@code days} days (oldest first). */
+    @Transactional(readOnly = true)
+    public List<TimelinePointDto> timeline(int days) {
+        int n = Math.max(7, Math.min(days, 365));
+        LocalDate first = LocalDate.now().minusDays(n - 1L);
+        LocalDateTime since = first.atStartOfDay();
+        Map<LocalDate, long[]> perDay = new LinkedHashMap<>();
+        for (int i = 0; i < n; i++) perDay.put(first.plusDays(i), new long[3]);
+        for (BloodRequest r : requests.findByCreatedAtGreaterThanEqual(since)) {
+            long[] c = perDay.get(r.getCreatedAt().toLocalDate());
+            if (c != null) c[0]++;
+        }
+        for (BloodRequest r : requests.findByClosedAtGreaterThanEqual(since)) {
+            long[] c = perDay.get(r.getClosedAt().toLocalDate());
+            if (c == null) continue;
+            if (r.getStatus() == RequestStatus.FULFILLED) c[1]++;
+            else if (r.getStatus() == RequestStatus.CANCELLED) c[2]++;
+        }
+        return perDay.entrySet().stream()
+                .map(e -> new TimelinePointDto(e.getKey(), e.getValue()[0], e.getValue()[1], e.getValue()[2])).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public RequestStatsDto stats() {
+        Map<String, Long> byGroup = new LinkedHashMap<>();
+        for (BloodGroup g : BloodGroup.values()) byGroup.put(g.getLabel(), 0L);
+        requests.findByStatus(RequestStatus.OPEN).forEach(r -> byGroup.merge(r.getBloodGroup().getLabel(), 1L, Long::sum));
+        return new RequestStatsDto(
+                requests.countByStatus(RequestStatus.OPEN),
+                requests.countByStatusAndUrgencyIn(RequestStatus.OPEN, EnumSet.of(Urgency.URGENT, Urgency.CRITICAL)),
+                requests.countByStatus(RequestStatus.FULFILLED),
+                requests.countByStatus(RequestStatus.CANCELLED),
+                byGroup);
+    }
+
+    // ------------------------------------------------------------ helpers
+
+    private BloodRequest owned(Long userId, Long id) {
+        BloodRequest r = requests.findById(id).orElseThrow(() -> ApiException.notFound("Blood request not found."));
+        // a hospital can only touch its own requests (404 so other ids are not revealed)
+        if (!r.getHospital().getOwner().getId().equals(userId)) throw ApiException.notFound("Blood request not found.");
+        return r;
+    }
+
+    private void checkDate(LocalDate neededBy) {
+        if (neededBy.isBefore(LocalDate.now())) throw ApiException.badRequest("The date needed cannot be in the past.");
+    }
+
+    private void apply(BloodRequest r, BloodRequestDto dto) {
+        r.setBloodGroup(dto.bloodGroup());
+        r.setUnitsNeeded(dto.unitsNeeded());
+        r.setUrgency(dto.urgency());
+        r.setNeededBy(dto.neededBy());
+        r.setNotes(dto.notes() == null || dto.notes().isBlank() ? null : dto.notes().trim());
+    }
+}

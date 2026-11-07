@@ -1,0 +1,28 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: blood-donation
+  # Default database: MySQL from WampServer (user root, empty password, port 3306).
+  # The database "blooddonation" and its tables are created automatically on first start.
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:blooddonation}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+app:
+  jwt:
+    # Override in production with the JWT_SECRET environment variable (min 32 chars)
+    secret: ${JWT_SECRET:change-me-please-change-me-please-32chars-minimum}
+    expiration-minutes: 120
+  cors:
+    allowed-origins: http://localhost:*,http://127.0.0.1:*
+  security:
+    max-login-attempts: 5      # failed logins (same email + IP) before the lock
+    lock-minutes: 15           # how long the lock lasts
+  seed-demo-data: true

@@ -1,0 +1,6 @@
+# Optional fallback without MySQL:  mvn spring-boot:run -Dspring-boot.run.profiles=h2
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/blooddonation;AUTO_SERVER=TRUE
+    username: sa
+    password:
