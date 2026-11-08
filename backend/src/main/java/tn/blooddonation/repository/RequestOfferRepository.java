@@ -20,4 +20,9 @@ public interface RequestOfferRepository extends JpaRepository<RequestOffer, Long
             + "order by o.createdAt desc")
     List<RequestOffer> findPending(@Param("donorId") Long donorId, @Param("status") OfferStatus status,
                                    @Param("requestStatus") RequestStatus requestStatus, @Param("today") LocalDate today);
+
+    /** Every offer sent for the requests of the hospital owned by this user. */
+    @Query("select o from RequestOffer o join fetch o.request r join fetch o.donor "
+            + "where r.hospital.owner.id = :ownerId order by o.createdAt desc")
+    List<RequestOffer> findByHospitalOwner(@Param("ownerId") Long ownerId);
 }

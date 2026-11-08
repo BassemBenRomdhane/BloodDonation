@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.util.List;
 import tn.blooddonation.dto.OfferResponse;
 import tn.blooddonation.exception.ApiException;
+import tn.blooddonation.dto.HospitalOfferResponse;
 
 /** Sends a blood request to one donor at a time: the closest compatible donor who has not been asked yet. */
 @Service
@@ -54,6 +55,14 @@ public class OfferService {
         RequestOffer o = pendingOffer(donorId, offerId);
         o.respond(OfferStatus.DECLINED);
         dispatch(o.getRequest());
+    }
+
+    @Transactional(readOnly = true)
+    public List<HospitalOfferResponse> forHospital(Long ownerId) {
+        return offers.findByHospitalOwner(ownerId).stream()
+                .map(o -> HospitalOfferResponse.of(o, o.getStatus() == OfferStatus.ACCEPTED
+                        ? profiles.findByUserId(o.getDonor().getId()).orElse(null) : null))
+                .toList();
     }
 
     private RequestOffer pendingOffer(Long donorId, Long offerId) {

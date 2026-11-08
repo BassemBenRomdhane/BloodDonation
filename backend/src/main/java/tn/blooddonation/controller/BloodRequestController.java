@@ -9,13 +9,17 @@ import tn.blooddonation.dto.*;
 import tn.blooddonation.entity.RequestStatus;
 import tn.blooddonation.security.AuthPrincipal;
 import tn.blooddonation.service.BloodRequestService;
+import tn.blooddonation.service.OfferService;
 
 /** Hospital-staff side: publish and manage own blood requests. */
 @RestController
 @RequestMapping("/api/hospitals/requests")
 public class BloodRequestController {
     private final BloodRequestService service;
-    public BloodRequestController(BloodRequestService service) { this.service = service; }
+    private final OfferService offerService;
+    public BloodRequestController(BloodRequestService service, OfferService offerService) {
+        this.service = service; this.offerService = offerService;
+    }
 
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
     public BloodRequestResponse create(@AuthenticationPrincipal AuthPrincipal p, @Valid @RequestBody BloodRequestDto dto) {
@@ -26,6 +30,11 @@ public class BloodRequestController {
     public List<BloodRequestResponse> mine(@AuthenticationPrincipal AuthPrincipal p,
                                            @RequestParam(required = false) RequestStatus status) {
         return service.mine(p.id(), status).stream().map(BloodRequestResponse::of).toList();
+    }
+
+    @GetMapping("/offers")
+    public List<HospitalOfferResponse> offers(@AuthenticationPrincipal AuthPrincipal p) {
+        return offerService.forHospital(p.id());
     }
 
     @PutMapping("/{id}")

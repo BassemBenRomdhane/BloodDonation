@@ -9,6 +9,7 @@ const FILTERS = [['ALL', 'All'], ['OPEN', 'Open'], ['FULFILLED', 'Fulfilled'], [
 export default function HospitalRequests() {
   const [hospital, setHospital] = useState(undefined) // undefined = loading, null = none
   const [list, setList] = useState([])
+  const [offers, setOffers] = useState([])
   const [filter, setFilter] = useState('ALL')
   const [form, setForm] = useState(null)               // null = form closed
   const [editingId, setEditingId] = useState(null)
@@ -22,9 +23,14 @@ export default function HospitalRequests() {
       const h = await api('/hospitals/mine').catch((e) => { if (e.status === 404) return null; throw e })
       setHospital(h)
       setList(await api('/hospitals/requests'))
+      setOffers(await api('/hospitals/requests/offers'))
     } catch (e) { setError(e.message); setHospital((cur) => (cur === undefined ? null : cur)) }
   }, [])
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    load()
+    const timer = setInterval(load, 10000)
+    return () => clearInterval(timer)
+  }, [load])
 
   const open = (r) => {
     setError(''); setFields({}); setNotice('')
@@ -130,6 +136,7 @@ export default function HospitalRequests() {
                 <div className="muted small">Needed by {fmtDate(r.neededBy)} · published {fmtDate(r.createdAt)}</div>
                 {r.notes && <p className="req-notes">{r.notes}</p>}
                 {r.cancelledByAdmin && <p className="small err-text">Cancelled by an administrator: {r.cancelReason}</p>}
+                <DonorOffers offers={offers.filter((o) => o.requestId === r.id)} open={r.status === 'OPEN'} />
               </div>
               {r.status === 'OPEN' && (
                 <div className="req-actions">
@@ -143,5 +150,36 @@ export default function HospitalRequests() {
         </>
       )}
     </>
+  )
+}
+
+function DonorOffers({ offers, open }) {
+  const accepted = offers.filter((o) => o.status === 'ACCEPTED')
+  const declined = offers.filter((o) => o.status === 'DECLINED').length
+  const waiting = offers.some((o) => o.status === 'PENDING')
+  return (
+    <div className="offers small">
+      {accepted.map((o) => (
+        <div key={o.id}>
+          ✅ <b>{o.donorName}</b> accepted{o.donorPhone ? ` · ${o.donorPhone}` : ''}
+          {o.donorLatitude != null && (
+            <details>
+              <summary>Show donor location</summary>
+              <iframe
+                className="offer-map" title={`Location of ${o.donorName}`} loading="lazy"
+                src={`https://maps.google.com/maps?q=${o.donorLatitude},${o.donorLongitude}&z=15&output=embed`}
+              />
+              <a href={`https://www.google.com/maps?q=${o.donorLatitude},${o.donorLongitude}`} target="_blank" rel="noreferrer">Open in Google Maps</a>
+            </details>
+          )}
+        </div>
+      ))}
+      {open && accepted.length === 0 && (
+        <div className="muted">
+          {waiting ? 'Waiting for a donor to answer…' : offers.length ? 'No donor available right now.' : 'No matching donor with a saved location yet.'}
+          {declined > 0 && ` (${declined} declined)`}
+        </div>
+      )}
+    </div>
   )
 }
