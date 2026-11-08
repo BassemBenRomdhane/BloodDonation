@@ -31,7 +31,7 @@ class RemoteDonorRepository(private val api: DonApi, private val json: Json) : D
             bloodGroup = bloodGroup,
             birthDate = birthDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
             gender = gender,
-            governorate = if (lat != null && lng != null) Governorates.nearest(lat, lng) else null,
+            governorate = if (lat != null && lng != null) Governorates.nearest(lat, lng).copy(latitude = lat, longitude = lng) else null,
             available = available,
         )
     }
