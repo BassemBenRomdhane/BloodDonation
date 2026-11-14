@@ -33,6 +33,8 @@ class AppContainer(context: Context) {
     val accountRepository: AccountRepository
     val requestsRepository: RequestsRepository
 
+    val offersRepository: OffersRepository
+
     init {
         if (BuildConfig.USE_FAKE_BACKEND) {
             val db = FakeDatabase(sessionStore)
@@ -42,6 +44,7 @@ class AppContainer(context: Context) {
             accountRepository = auth
             donorRepository = donor
             requestsRepository = FakeRequestsRepository(donor)
+            offersRepository = FakeOffersRepository()
         } else {
             val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
             val client = OkHttpClient.Builder()
@@ -61,6 +64,7 @@ class AppContainer(context: Context) {
             donorRepository = RemoteDonorRepository(api, json)
             accountRepository = RemoteAccountRepository(api, sessionStore, json)
             requestsRepository = RemoteRequestsRepository(api, json)
+            offersRepository = RemoteOffersRepository(api, json)
         }
     }
 

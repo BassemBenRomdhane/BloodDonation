@@ -27,13 +27,15 @@ public class BloodRequestService {
     private final HospitalRepository hospitals;
     private final UserRepository users;
     private final AuditService audit;
+    private final OfferService offerService;
 
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
     private static final int EXPORT_LIMIT = 10_000;
 
     public BloodRequestService(BloodRequestRepository requests, HospitalRepository hospitals,
-                               UserRepository users, AuditService audit) {
+                               UserRepository users, AuditService audit, OfferService offerService) {
         this.requests = requests; this.hospitals = hospitals; this.users = users; this.audit = audit;
+        this.offerService = offerService;
     }
 
     // ------------------------------------------------------------ hospital side
@@ -49,7 +51,9 @@ public class BloodRequestService {
         BloodRequest r = new BloodRequest();
         r.setHospital(h);
         apply(r, dto);
-        return requests.save(r);
+        BloodRequest saved = requests.save(r);
+        offerService.dispatch(saved);
+        return saved;
     }
 
     @Transactional(readOnly = true)

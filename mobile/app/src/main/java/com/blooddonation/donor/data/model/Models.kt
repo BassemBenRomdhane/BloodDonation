@@ -98,6 +98,20 @@ data class BloodRequest(
     val compatible: Boolean,
 )
 
+/** A request the server sent to this donor alone: accept it or decline it (then the next donor is asked). */
+data class Offer(
+    val id: Long,
+    val hospitalName: String,
+    val hospitalAddress: String,
+    val hospitalPhone: String?,
+    val bloodGroup: BloodGroup,
+    val unitsNeeded: Int,
+    val urgency: Urgency,
+    val neededBy: LocalDate?,
+    val notes: String?,
+    val distanceKm: Double?,
+)
+
 /** What the server returned: the requests plus what it matched them on. */
 data class RequestsResult(
     val donorBloodGroup: BloodGroup?,
@@ -188,4 +202,19 @@ data class RequestsDto(
     val donorBloodGroup: BloodGroup? = null,
     val locationKnown: Boolean = false,
     val requests: List<BloodRequestDto> = emptyList(),
+)
+
+
+@Serializable
+data class OfferDto(
+    val id: Long,
+    val hospitalName: String,
+    val hospitalAddress: String = "",
+    val hospitalPhone: String? = null,
+    val bloodGroup: BloodGroup,
+    val unitsNeeded: Int = 1,
+    val urgency: Urgency = Urgency.NORMAL,
+    val neededBy: String? = null, // ISO yyyy-MM-dd
+    val notes: String? = null,
+    val distanceKm: Double? = null,
 )

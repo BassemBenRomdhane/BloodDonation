@@ -38,6 +38,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.blooddonation.donor.util.currentLocation
 
 data class ProfileErrors(
     val bloodGroup: String? = null,
@@ -58,6 +62,8 @@ data class ProfileUiState(
     val available: Boolean = true,
     val errors: ProfileErrors = ProfileErrors(),
     val saving: Boolean = false,
+
+    val locating: Boolean = false,
     val message: String? = null,
 )
 
@@ -95,6 +101,15 @@ class ProfileViewModel(
     fun onGender(v: Gender) = _state.update { it.copy(gender = v, errors = it.errors.copy(gender = null)) }
     fun onGovernorate(v: Governorate) = _state.update { it.copy(governorate = v, errors = it.errors.copy(location = null)) }
     fun onAvailable(v: Boolean) = _state.update { it.copy(available = v) }
+
+    fun onLocating(v: Boolean) = _state.update { it.copy(locating = v) }
+    fun onGps(lat: Double, lng: Double) = _state.update {
+        it.copy(
+            governorate = Governorates.nearest(lat, lng).copy(latitude = lat, longitude = lng),
+            locating = false, errors = it.errors.copy(location = null),
+        )
+    }
+    fun onGpsFailed(message: String) = _state.update { it.copy(locating = false, message = message) }
     fun messageShown() = _state.update { it.copy(message = null) }
 
     fun save() {
@@ -133,6 +148,20 @@ fun ProfileRoute(session: Session) {
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val ready = !state.loading && state.loadError == null
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val locate: () -> Unit = {
+        vm.onLocating(true)
+        scope.launch {
+            val pos = context.currentLocation()
+            if (pos == null) vm.onGpsFailed("Could not get your position. Turn on GPS and try again.")
+            else vm.onGps(pos.first, pos.second)
+        }
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
+        if (granted.values.any { it }) locate()
+        else vm.onGpsFailed("Location permission denied. You can still choose your governorate.")
+    }
 
     LaunchedEffect(state.message) {
         state.message?.let {
@@ -185,6 +214,14 @@ fun ProfileRoute(session: Session) {
                         label = "Location", valueText = state.governorate?.name.orEmpty(),
                         options = Governorates.all, optionLabel = { it.name },
                         onSelect = vm::onGovernorate, error = state.errors.location,
+                    )
+                    SecondaryButton(
+                        if (state.locating) "Locating..." else "Use my current location (GPS)",
+                        onClick = {
+                            if (!state.locating) permission.launch(
+                                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+                            )
+                        },
                     )
                 }
 

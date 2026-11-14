@@ -11,6 +11,7 @@ import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.Path
 import retrofit2.http.PUT
 import android.util.Log
 import java.io.IOException
@@ -54,6 +55,15 @@ interface DonApi {
 
     @GET("api/donor/requests")
     suspend fun getRequests(): Response<RequestsDto>
+
+    @GET("api/donor/offers/pending")
+    suspend fun getPendingOffers(): Response<List<OfferDto>>
+
+    @POST("api/donor/offers/{id}/accept")
+    suspend fun acceptOffer(@Path("id") id: Long): Response<Unit>
+
+    @POST("api/donor/offers/{id}/decline")
+    suspend fun declineOffer(@Path("id") id: Long): Response<Unit>
 
 }
 

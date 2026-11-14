@@ -43,6 +43,10 @@ import com.blooddonation.donor.appContainer
 import com.blooddonation.donor.data.model.Session
 import com.blooddonation.donor.ui.donations.DonationsRoute
 import com.blooddonation.donor.ui.learn.LearnRoute
+import com.blooddonation.donor.ui.offers.OfferNotifier
+import com.blooddonation.donor.ui.offers.OfferPrompt
+import com.blooddonation.donor.ui.offers.OffersViewModel
+import com.blooddonation.donor.ui.offers.syncGpsLocation
 import com.blooddonation.donor.ui.home.HomeRoute
 import com.blooddonation.donor.ui.profile.ProfileRoute
 import com.blooddonation.donor.ui.requests.RequestsRoute
@@ -137,6 +141,10 @@ fun BottomNavHost(tabs: List<NavTab>) {
 /** How often the list of requests is refreshed while the app is open. */
 private const val REFRESH_EVERY_MS = 60_000L
 
+/** How often the app asks whether a hospital sent this donor a request, and how often it saves the GPS position. */
+private const val OFFERS_EVERY_MS = 10_000L
+private const val GPS_EVERY_MS = 300_000L
+
 /** Donor: Home · Requests · Donations · Profile · Settings. Learn is opened from Home (it is not in the bar). */
 @Composable
 fun DonorHost(session: Session) {
@@ -150,6 +158,31 @@ fun DonorHost(session: Session) {
             }
         },
     )
+    // Requests sent to this donor one at a time (accept / decline). A notification is posted for each new one.
+    val appContext = LocalContext.current.applicationContext
+    val offersVm: OffersViewModel = viewModel(
+        key = "offers-${session.email}",
+        factory = viewModelFactory {
+            initializer {
+                OffersViewModel(container.offersRepository, container.authRepository) { OfferNotifier.show(appContext, it) }
+            }
+        },
+    )
+
+    // Not tied to the screen being visible: it keeps running while the app is alive in the background.
+    LaunchedEffect(offersVm) {
+        while (true) {
+            offersVm.refresh()
+            delay(OFFERS_EVERY_MS)
+        }
+    }
+    // Saves the real GPS position (when allowed) so the "closest donor" choice stays right.
+    LaunchedEffect(Unit) {
+        while (true) {
+            syncGpsLocation(appContext, container.donorRepository)
+            delay(GPS_EVERY_MS)
+        }
+    }
 
     // Look for new requests whenever the app is in the foreground: right away, then every minute.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -174,4 +207,5 @@ fun DonorHost(session: Session) {
             NavTab(ROUTE_LEARN, "Learn", Icons.Default.Info, showInBar = false) { _ -> LearnRoute() },
         )
     )
+    OfferPrompt(offersVm)
 }
