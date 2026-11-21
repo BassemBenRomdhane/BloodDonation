@@ -1,0 +1,51 @@
+package tn.blooddonation.entity;
+
+import jakarta.persistence.*;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+/** A donation confirmed by hospital staff for a blood request (one per donor and request). */
+@Entity
+@Table(name = "donations",
+        uniqueConstraints = @UniqueConstraint(name = "uk_donation_request_donor", columnNames = {"request_id", "donor_id"}),
+        indexes = @Index(name = "idx_donation_donor_date", columnList = "donor_id,donationDate"))
+public class Donation {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "request_id", nullable = false)
+    private BloodRequest request;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "donor_id", nullable = false)
+    private User donor;
+
+    /** Hospital staff member who confirmed the donation. */
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "confirmed_by", nullable = false)
+    private User confirmedBy;
+
+    @Column(nullable = false)
+    private LocalDate donationDate;
+
+    @Column(nullable = false)
+    private int unitsDonated;
+
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime createdAt = LocalDateTime.now();
+
+    public Donation() { }
+    public Donation(BloodRequest request, User donor, User confirmedBy, LocalDate donationDate, int unitsDonated) {
+        this.request = request; this.donor = donor; this.confirmedBy = confirmedBy;
+        this.donationDate = donationDate; this.unitsDonated = unitsDonated;
+    }
+
+    public Long getId() { return id; }
+    public BloodRequest getRequest() { return request; }
+    public User getDonor() { return donor; }
+    public User getConfirmedBy() { return confirmedBy; }
+    public LocalDate getDonationDate() { return donationDate; }
+    public int getUnitsDonated() { return unitsDonated; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+}
