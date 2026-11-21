@@ -1,0 +1,21 @@
+package tn.blooddonation.repository;
+
+import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import tn.blooddonation.entity.Donation;
+
+public interface DonationRepository extends JpaRepository<Donation, Long> {
+    /** A donor gives at most once per request. */
+    boolean existsByRequestIdAndDonorId(Long requestId, Long donorId);
+
+    /** Units already confirmed for a request. */
+    @Query("select coalesce(sum(d.unitsDonated), 0) from Donation d where d.request.id = :requestId")
+    long sumUnitsByRequestId(@Param("requestId") Long requestId);
+
+    /** Donations confirmed for the requests of the hospital owned by this user, newest first. */
+    @Query("select d from Donation d join fetch d.request r join fetch r.hospital join fetch d.donor "
+            + "where r.hospital.owner.id = :ownerId order by d.createdAt desc")
+    List<Donation> findByHospitalOwner(@Param("ownerId") Long ownerId);
+}
