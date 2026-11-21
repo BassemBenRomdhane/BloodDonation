@@ -50,7 +50,7 @@ public class BloodRequest {
     private User cancelledBy;
 
     public boolean isOpen() { return status == RequestStatus.OPEN; }
-    public boolean isExpired() { return isOpen() && neededBy.isBefore(LocalDate.now()); }
+    public boolean isExpired() { return status == RequestStatus.EXPIRED || (isOpen() && neededBy.isBefore(LocalDate.now())); }
 
     public void close(RequestStatus newStatus) { this.status = newStatus; this.closedAt = LocalDateTime.now(); }
 
