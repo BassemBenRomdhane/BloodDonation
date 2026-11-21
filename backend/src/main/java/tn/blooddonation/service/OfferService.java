@@ -3,9 +3,11 @@ package tn.blooddonation.service;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.blooddonation.entity.*;
+import tn.blooddonation.repository.DonationRepository;
 import tn.blooddonation.repository.DonorProfileRepository;
 import tn.blooddonation.repository.RequestOfferRepository;
 import java.time.LocalDate;
@@ -19,9 +21,10 @@ import tn.blooddonation.dto.HospitalOfferResponse;
 public class OfferService {
     private final RequestOfferRepository offers;
     private final DonorProfileRepository profiles;
+    private final DonationRepository donations;
 
-    public OfferService(RequestOfferRepository offers, DonorProfileRepository profiles) {
-        this.offers = offers; this.profiles = profiles;
+    public OfferService(RequestOfferRepository offers, DonorProfileRepository profiles, DonationRepository donations) {
+        this.offers = offers; this.profiles = profiles; this.donations = donations;
     }
 
     /** Creates a PENDING offer for the next closest donor; returns null when nobody is left to ask. */
@@ -59,9 +62,13 @@ public class OfferService {
 
     @Transactional(readOnly = true)
     public List<HospitalOfferResponse> forHospital(Long ownerId) {
+        // "requestId:donorId" of every donation the hospital already confirmed (US14)
+        Set<String> donated = donations.findByHospitalOwner(ownerId).stream()
+                .map(d -> d.getRequest().getId() + ":" + d.getDonor().getId()).collect(Collectors.toSet());
         return offers.findByHospitalOwner(ownerId).stream()
                 .map(o -> HospitalOfferResponse.of(o, o.getStatus() == OfferStatus.ACCEPTED
-                        ? profiles.findByUserId(o.getDonor().getId()).orElse(null) : null))
+                        ? profiles.findByUserId(o.getDonor().getId()).orElse(null) : null,
+                        donated.contains(o.getRequest().getId() + ":" + o.getDonor().getId())))
                 .toList();
     }
 
