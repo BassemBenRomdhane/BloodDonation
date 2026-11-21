@@ -1,0 +1,15 @@
+package tn.blooddonation.dto;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import tn.blooddonation.entity.*;
+
+public record DonationResponse(Long id, Long requestId, String donorName, BloodGroup requestBloodGroup,
+                               String requestBloodGroupLabel, LocalDate donationDate, int unitsDonated,
+                               RequestStatus requestStatus, LocalDateTime createdAt) {
+    public static DonationResponse of(Donation d) {
+        BloodRequest r = d.getRequest();
+        return new DonationResponse(d.getId(), r.getId(), d.getDonor().getFullName(), r.getBloodGroup(),
+                r.getBloodGroup().getLabel(), d.getDonationDate(), d.getUnitsDonated(), r.getStatus(), d.getCreatedAt());
+    }
+}
