@@ -1,0 +1,12 @@
+package tn.blooddonation.dto;
+
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import java.time.LocalDate;
+
+/** The hospital confirms the donation of a donor who ACCEPTED one of its requests. */
+public record DonationDto(
+        @NotNull(message = "Offer is required") Long offerId,
+        @NotNull(message = "Donation date is required") LocalDate donationDate,
+        @Min(value = 1, message = "At least 1 unit") @Max(value = 10, message = "At most 10 units") int unitsDonated) {}
