@@ -1,0 +1,49 @@
+package tn.blooddonation.service;
+
+import java.time.LocalDate;
+import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.blooddonation.dto.DonationDto;
+import tn.blooddonation.dto.DonationResponse;
+import tn.blooddonation.entity.*;
+import tn.blooddonation.exception.ApiException;
+import tn.blooddonation.repository.DonationRepository;
+import tn.blooddonation.repository.RequestOfferRepository;
+
+/** US14 - hospital staff confirm the donations that really took place. */
+@Service
+public class DonationService {
+    private final DonationRepository donations;
+    private final RequestOfferRepository offers;
+
+    public DonationService(DonationRepository donations, RequestOfferRepository offers) {
+        this.donations = donations; this.offers = offers;
+    }
+
+    /** Only a donor who ACCEPTED an offer of the caller's own hospital can be confirmed, once per request. */
+    @Transactional
+    public DonationResponse confirm(Long userId, DonationDto dto) {
+        RequestOffer o = offers.findById(dto.offerId()).orElseThrow(() -> ApiException.notFound("Offer not found."));
+        BloodRequest r = o.getRequest();
+        // a hospital can only confirm donations for its own requests (404 so other ids are not revealed)
+        if (!r.getHospital().getOwner().getId().equals(userId)) throw ApiException.notFound("Offer not found.");
+        if (o.getStatus() != OfferStatus.ACCEPTED) throw ApiException.conflict("Only a donor who accepted the request can be confirmed.");
+        if (!r.isOpen()) throw ApiException.conflict("This request is no longer open.");
+        if (dto.donationDate().isAfter(LocalDate.now())) throw ApiException.badRequest("The donation date cannot be in the future.");
+        if (dto.donationDate().isBefore(r.getCreatedAt().toLocalDate()))
+            throw ApiException.badRequest("The donation date cannot be before the request was published.");
+        if (donations.existsByRequestIdAndDonorId(r.getId(), o.getDonor().getId()))
+            throw ApiException.conflict("This donation is already confirmed.");
+
+        Donation saved = donations.save(new Donation(r, o.getDonor(), r.getHospital().getOwner(), dto.donationDate(), dto.unitsDonated()));
+        // the request is fulfilled as soon as the confirmed units cover the units needed
+        if (donations.sumUnitsByRequestId(r.getId()) >= r.getUnitsNeeded()) r.close(RequestStatus.FULFILLED);
+        return DonationResponse.of(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DonationResponse> mine(Long userId) {
+        return donations.findByHospitalOwner(userId).stream().map(DonationResponse::of).toList();
+    }
+}
