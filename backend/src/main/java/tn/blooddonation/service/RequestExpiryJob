@@ -1,0 +1,23 @@
+package tn.blooddonation.service;
+
+import java.time.LocalDate;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+import tn.blooddonation.entity.RequestStatus;
+import tn.blooddonation.repository.BloodRequestRepository;
+
+/** US15 - closes every OPEN request whose "needed by" date has passed (status EXPIRED). */
+@Component
+public class RequestExpiryJob {
+    private final BloodRequestRepository requests;
+    public RequestExpiryJob(BloodRequestRepository requests) { this.requests = requests; }
+
+    /** Runs 30 s after start-up, then every hour (app.requests.expiry-check-ms). */
+    @Scheduled(initialDelay = 30_000, fixedDelayString = "${app.requests.expiry-check-ms:3600000}")
+    @Transactional
+    public void closeExpired() {
+        requests.findByStatusAndNeededByBefore(RequestStatus.OPEN, LocalDate.now())
+                .forEach(r -> r.close(RequestStatus.EXPIRED));
+    }
+}
