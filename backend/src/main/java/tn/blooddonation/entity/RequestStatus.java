@@ -1,3 +1,3 @@
 package tn.blooddonation.entity;
 
-public enum RequestStatus { OPEN, FULFILLED, CANCELLED }
+public enum RequestStatus { OPEN, FULFILLED, CANCELLED, EXPIRED }
