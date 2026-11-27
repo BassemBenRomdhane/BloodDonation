@@ -6,7 +6,7 @@ plugins {
 }
 
 val fakeBackend = (project.findProperty("fakeBackend") as String?) ?: "true"
-val apiBaseUrl = (project.findProperty("apiBaseUrl") as String?) ?: "http://10.0.2.2:8080/"
+val apiBaseUrl = (project.findProperty("apiBaseUrl") as String?) ?: "http://192.168.1.14:8081/"
 
 android {
     namespace = "com.blooddonation.donor"
@@ -24,7 +24,10 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Code shrinking/obfuscation makes the released app harder to reverse-engineer.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
     compileOptions {
