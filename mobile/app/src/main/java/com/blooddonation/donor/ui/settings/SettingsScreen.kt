@@ -1,5 +1,8 @@
 package com.blooddonation.donor.ui.settings
 
+import com.blooddonation.donor.util.AppStrings
+import androidx.compose.ui.res.stringResource
+import com.blooddonation.donor.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -117,7 +120,7 @@ class SettingsViewModel(
             accounts.updateAccount(s.fullName, s.phone).fold(
                 onSuccess = { a ->
                     _state.update {
-                        it.copy(saving = false, account = a, fullName = a.fullName, phone = a.phone, message = "Account updated")
+                        it.copy(saving = false, account = a, fullName = a.fullName, phone = a.phone, message = AppStrings.get(R.string.g2_settings_account_updated))
                     }
                 },
                 onFailure = { e ->
@@ -141,8 +144,8 @@ class SettingsViewModel(
     fun submitPassword() {
         val d = _state.value.password ?: return
         if (d.loading) return
-        val currentError = if (d.current.isEmpty()) "Enter your current password" else null
-        val newError = Validators.password(d.new) ?: (if (d.new == d.current) "Choose a different password" else null)
+        val currentError = if (d.current.isEmpty()) AppStrings.get(R.string.g2_settings_enter_current_pw) else null
+        val newError = Validators.password(d.new) ?: (if (d.new == d.current) AppStrings.get(R.string.g2_settings_choose_different_pw) else null)
         if (currentError != null || newError != null) {
             updatePassword { it.copy(currentError = currentError, newError = newError) }
             return
@@ -150,7 +153,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             updatePassword { it.copy(loading = true, error = null) }
             accounts.changePassword(d.current, d.new).fold(
-                onSuccess = { _state.update { it.copy(password = null, message = "Password changed") } },
+                onSuccess = { _state.update { it.copy(password = null, message = AppStrings.get(R.string.g2_settings_password_changed)) } },
                 onFailure = { e ->
                     when {
                         e === DonError.WrongPassword ->
@@ -198,17 +201,20 @@ fun SettingsRoute(allowDelete: Boolean = true) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val lockEnabled by container.localStore.lockEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val lockSetupFirst = stringResource(R.string.g2_settings_lock_setup_first)
+    val lockOnTitle = stringResource(R.string.g2_settings_lock_on_title)
+    val lockOffTitle = stringResource(R.string.g2_settings_lock_off_title)
 
     // Turning the lock on or off asks for the fingerprint / screen lock first.
     val onLockToggle: (Boolean) -> Unit = { want ->
         val activity = context.findActivity()
         if (activity != null) {
             if (!BiometricHelper.isAvailable(context)) {
-                scope.launch { snackbar.showSnackbar("Set up a fingerprint or a screen lock in your phone settings first.") }
+                scope.launch { snackbar.showSnackbar(lockSetupFirst) }
             } else {
                 BiometricHelper.authenticate(
                     activity,
-                    if (want) "Turn on app lock" else "Turn off app lock",
+                    if (want) lockOnTitle else lockOffTitle,
                     null,
                     onSuccess = {
                         scope.launch {
@@ -243,8 +249,8 @@ fun SettingsRoute(allowDelete: Boolean = true) {
                 Modifier.padding(padding).fillMaxSize().padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
             ) {
-                Banner(state.loadError ?: "Could not load your account.")
-                PrimaryButton("Retry", vm::load)
+                Banner(state.loadError ?: stringResource(R.string.g2_settings_load_failed))
+                PrimaryButton(stringResource(R.string.g2_retry), vm::load)
             }
             else -> Column(
                 Modifier
@@ -254,43 +260,48 @@ fun SettingsRoute(allowDelete: Boolean = true) {
                     .padding(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+                Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
 
                 FormCard {
-                    SectionTitle("Account")
+                    SectionTitle(stringResource(R.string.g2_settings_account))
                     AppTextField(
-                        state.fullName, vm::onName, "Full name",
+                        state.fullName, vm::onName, stringResource(R.string.g2_settings_full_name),
                         leadingIcon = Icons.Default.Person, error = state.fullNameError,
                     )
-                    InfoRow("Email", account.email)
+                    InfoRow(stringResource(R.string.g2_settings_email), account.email)
                     AppTextField(
-                        state.phone, vm::onPhone, "Phone",
+                        state.phone, vm::onPhone, stringResource(R.string.g2_settings_phone),
                         leadingIcon = Icons.Default.Phone, error = state.phoneError,
                         keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done, onDone = vm::saveAccount,
                     )
-                    PrimaryButton("Save changes", vm::saveAccount, loading = state.saving, enabled = state.dirty)
+                    PrimaryButton(stringResource(R.string.g2_save_changes), vm::saveAccount, loading = state.saving, enabled = state.dirty)
                 }
 
                 FormCard {
-                    SectionTitle("Security")
-                    InfoRow("Password", "••••••••")
-                    SecondaryButton("Change password", vm::openPassword)
+                    SectionTitle(stringResource(R.string.g2_settings_security))
+                    InfoRow(stringResource(R.string.g2_settings_password), "••••••••")
+                    SecondaryButton(stringResource(R.string.g2_settings_change_password), vm::openPassword)
                 }
 
                 FormCard {
-                    SectionTitle("Privacy")
+                    SectionTitle(stringResource(R.string.g2_settings_privacy))
                     InfoRow(
-                        "Consent to personal data collection",
-                        if (account.consentGiven) "Given" + (account.consentDate?.let { " on $it" } ?: "") else "Not given",
+                        stringResource(R.string.g2_settings_consent_label),
+                        when {
+                            !account.consentGiven -> stringResource(R.string.g2_settings_consent_not_given)
+                            account.consentDate != null ->
+                                stringResource(R.string.g2_settings_consent_given_on, account.consentDate.toString())
+                            else -> stringResource(R.string.g2_settings_consent_given)
+                        },
                     )
                     Text(
-                        "Your profile is used to match you with urgent blood requests.",
+                        stringResource(R.string.g2_settings_privacy_note),
                         style = MaterialTheme.typography.bodySmall, color = Muted,
                     )
                 }
 
                 FormCard {
-                    SectionTitle("App lock")
+                    SectionTitle(stringResource(R.string.g2_settings_app_lock))
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -299,9 +310,9 @@ fun SettingsRoute(allowDelete: Boolean = true) {
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("Lock with fingerprint or screen lock", fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.g2_settings_lock_label), fontWeight = FontWeight.SemiBold)
                             Text(
-                                "Asked when you open the app, or come back after 30 seconds away.",
+                                stringResource(R.string.g2_settings_lock_hint),
                                 style = MaterialTheme.typography.bodySmall, color = Muted,
                             )
                         }
@@ -312,14 +323,14 @@ fun SettingsRoute(allowDelete: Boolean = true) {
                     }
                 }
 
-                SecondaryButton("Log out", vm::logout)
+                SecondaryButton(stringResource(R.string.menu_logout), vm::logout)
                 if (allowDelete) {
                     TextButton(onClick = vm::openDelete, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                        Text("Delete my account", color = DarkCrimson, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.g2_settings_delete_account), color = DarkCrimson, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 Text(
-                    "Don du Sang Tunisie · v${BuildConfig.VERSION_NAME}",
+                    stringResource(R.string.g2_settings_version, BuildConfig.VERSION_NAME),
                     style = MaterialTheme.typography.bodySmall, color = Muted,
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                 )
@@ -341,15 +352,15 @@ fun SettingsRoute(allowDelete: Boolean = true) {
         AlertDialog(
             onDismissRequest = { if (!state.deleting) vm.closeDelete() },
             containerColor = Color.White,
-            title = { Text("Delete your account?") },
-            text = { Text("Your account and donor profile will be permanently deleted. This cannot be undone.") },
+            title = { Text(stringResource(R.string.g2_settings_delete_title)) },
+            text = { Text(stringResource(R.string.g2_settings_delete_text)) },
             confirmButton = {
                 TextButton(onClick = vm::confirmDelete, enabled = !state.deleting) {
-                    Text(if (state.deleting) "Deleting…" else "Delete", color = DarkCrimson, fontWeight = FontWeight.Bold)
+                    Text(stringResource(if (state.deleting) R.string.g2_settings_deleting else R.string.g2_delete), color = DarkCrimson, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = vm::closeDelete, enabled = !state.deleting) { Text("Cancel", color = Muted) }
+                TextButton(onClick = vm::closeDelete, enabled = !state.deleting) { Text(stringResource(R.string.g2_cancel), color = Muted) }
             },
         )
     }
@@ -366,16 +377,16 @@ private fun ChangePasswordDialog(
     AlertDialog(
         onDismissRequest = { if (!state.loading) onDismiss() },
         containerColor = Color.White,
-        title = { Text("Change password") },
+        title = { Text(stringResource(R.string.g2_settings_change_password)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 state.error?.let { Banner(it) }
                 AppTextField(
-                    state.current, onCurrent, "Current password",
+                    state.current, onCurrent, stringResource(R.string.g2_settings_current_password),
                     leadingIcon = Icons.Default.Lock, error = state.currentError, isPassword = true,
                 )
                 AppTextField(
-                    state.new, onNew, "New password",
+                    state.new, onNew, stringResource(R.string.g2_settings_new_password),
                     leadingIcon = Icons.Default.Lock, error = state.newError, isPassword = true,
                     imeAction = ImeAction.Done, onDone = onSubmit,
                 )
@@ -383,9 +394,9 @@ private fun ChangePasswordDialog(
         },
         confirmButton = {
             TextButton(onClick = onSubmit, enabled = !state.loading) {
-                Text(if (state.loading) "Saving…" else "Change", color = Crimson, fontWeight = FontWeight.Bold)
+                Text(stringResource(if (state.loading) R.string.g2_saving else R.string.g2_change), color = Crimson, fontWeight = FontWeight.Bold)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !state.loading) { Text("Cancel", color = Muted) } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !state.loading) { Text(stringResource(R.string.g2_cancel), color = Muted) } },
     )
 }

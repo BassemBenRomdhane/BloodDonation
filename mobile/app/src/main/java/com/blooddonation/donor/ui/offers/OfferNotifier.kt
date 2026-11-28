@@ -11,6 +11,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.blooddonation.donor.MainActivity
 import com.blooddonation.donor.R
 import com.blooddonation.donor.data.model.Offer
+import com.blooddonation.donor.util.AppStrings
 
 /** Phone notification shown when a hospital sends a blood request to this donor. */
 object OfferNotifier {
@@ -22,18 +23,23 @@ object OfferNotifier {
         if (!manager.areNotificationsEnabled()) return
 
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Blood requests", NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel(CHANNEL_ID, AppStrings.get(R.string.g3_notif_channel), NotificationManager.IMPORTANCE_HIGH)
         )
         val open = PendingIntent.getActivity(
             context, 0,
             Intent(context, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val units = "${offer.unitsNeeded} unit${if (offer.unitsNeeded > 1) "s" else ""} of ${offer.bloodGroup.label}"
+        val group = offer.bloodGroup.label
+        val units = when (offer.unitsNeeded) {
+            1 -> AppStrings.get(R.string.g3_offer_units_one, group)
+            2 -> AppStrings.get(R.string.g3_offer_units_two, group)
+            else -> AppStrings.get(R.string.g3_offer_units_other, offer.unitsNeeded, group)
+        }
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("${offer.urgency.label} blood request near you")
-            .setContentText("${offer.hospitalName} needs $units. Open the app to answer.")
+            .setContentTitle(AppStrings.get(R.string.g3_notif_title, offer.urgency.label))
+            .setContentText(AppStrings.get(R.string.g3_notif_text, offer.hospitalName, units))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(open)
             .setAutoCancel(true)

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="g5_share">مشاركة هذا الطلب</string>
+    <string name="g5_no_share_app">لا يوجد تطبيق للمشاركة</string>
+    <string name="g5_share_text">يحتاج %1$s إلى %3$d وحدة دم من فصيلة %2$s (%4$s). هل يمكنك المساعدة؟ التبرع بالدم</string>
+</resources>

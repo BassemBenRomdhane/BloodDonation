@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -59,11 +60,13 @@ fun AppLockGate(content: @Composable () -> Unit) {
 
     val locked = lockEnabled == true && available && !AppLockState.unlocked
     val activity = context.findActivity()
+    val promptTitle = stringResource(R.string.g1_lock_prompt_title)
+    val promptSubtitle = stringResource(R.string.g1_lock_prompt_sub)
 
     fun unlock() {
         if (activity == null) return
         BiometricHelper.authenticate(
-            activity, "Unlock Don du Sang", "Use your fingerprint or screen lock",
+            activity, promptTitle, promptSubtitle,
             onSuccess = { error = null; AppLockState.unlocked = true },
             onFailure = { error = it },
         )
@@ -90,14 +93,14 @@ private fun LockScreen(error: String?, onUnlock: () -> Unit) {
         ) {
             Image(
                 painter = painterResource(R.drawable.logo_full),
-                contentDescription = "Don du Sang Tunisie",
+                contentDescription = stringResource(R.string.app_name),
                 modifier = Modifier.height(150.dp),
                 contentScale = ContentScale.Fit,
             )
-            Text("App locked", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
-            Text("Unlock with your fingerprint or screen lock.", color = Muted, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.g1_lock_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+            Text(stringResource(R.string.g1_lock_text), color = Muted, textAlign = TextAlign.Center)
             if (error != null) Text(error, color = DarkCrimson, textAlign = TextAlign.Center)
-            PrimaryButton("Unlock", onUnlock)
+            PrimaryButton(stringResource(R.string.g1_lock_unlock), onUnlock)
         }
     }
 }

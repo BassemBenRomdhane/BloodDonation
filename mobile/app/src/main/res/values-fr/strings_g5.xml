@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="g5_share">Partager cette demande</string>
+    <string name="g5_no_share_app">Aucune application pour partager</string>
+    <string name="g5_share_text">%1$s a besoin de %3$d poche(s) de sang %2$s (%4$s). Pouvez-vous aider ? Don du Sang</string>
+</resources>

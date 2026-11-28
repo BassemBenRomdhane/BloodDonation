@@ -1,0 +1,46 @@
+<resources>
+    <string name="app_name">Don du Sang</string>
+
+    <string name="nav_home">Accueil</string>
+    <string name="nav_requests">Demandes</string>
+    <string name="nav_donations">Dons</string>
+    <string name="nav_profile">Profil</string>
+    <string name="nav_settings">Paramètres</string>
+    <string name="menu_more">Plus d\'options</string>
+    <string name="menu_history">Dons confirmés</string>
+    <string name="menu_learn">Apprendre</string>
+    <string name="menu_language">Langue</string>
+    <string name="menu_logout">Se déconnecter</string>
+
+    <string name="language_title">Choisir la langue</string>
+    <string name="language_system">Langue du téléphone</string>
+
+    <string name="action_close">Fermer</string>
+    <string name="action_back">Retour</string>
+    <string name="action_details">Détails</string>
+    <string name="action_call">Appeler</string>
+    <string name="action_maps">Voir sur la carte</string>
+    <string name="action_refresh">Actualiser</string>
+    <string name="action_updating">Mise à jour…</string>
+
+    <string name="history_title">Dons confirmés</string>
+    <string name="history_subtitle">Les dons confirmés par les hôpitaux apparaissent ici.</string>
+    <string name="history_last">Dernier don</string>
+    <string name="history_next">Prochain don possible</string>
+    <string name="history_none_yet">Aucun don pour le moment</string>
+    <string name="history_can_donate_now">Vous pouvez donner dès maintenant</string>
+    <string name="history_in_days">dans %1$d jours</string>
+    <string name="history_empty_title">Rien à afficher</string>
+    <string name="history_empty_text">Quand un hôpital confirme l\'un de vos dons, il apparaît ici.</string>
+
+    <string name="request_details_title">Détails de la demande</string>
+    <string name="request_not_found">Cette demande n\'est plus ouverte.</string>
+    <string name="request_hospital">Hôpital</string>
+    <string name="request_blood_group">Groupe sanguin</string>
+    <string name="request_units">Unités nécessaires</string>
+    <string name="request_urgency">Urgence</string>
+    <string name="request_needed_by">Nécessaire avant le</string>
+    <string name="request_distance">Distance</string>
+    <string name="request_no_phone_app">Aucune application d\'appel trouvée.</string>
+    <string name="request_no_maps_app">Aucune application de cartes trouvée.</string>
+</resources>

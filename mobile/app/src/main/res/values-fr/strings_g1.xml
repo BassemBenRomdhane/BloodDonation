@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="g1_retry">Réessayer</string>
+    <string name="g1_cancel">Annuler</string>
+    <string name="g1_home_available_title">Disponible pour donner</string>
+    <string name="g1_home_available_resting">Désactivé automatiquement après votre don.</string>
+    <string name="g1_home_available_on">Vous pouvez être associé aux demandes urgentes.</string>
+    <string name="g1_home_available_off">Vous ne serez pas contacté tant que vous ne l\'activez pas.</string>
+    <string name="g1_home_resting_message">Merci pour votre don du %1$s ! Vous pourrez donner à nouveau le %2$s (%3$s). Le délai d\'attente est de %4$d semaines.</string>
+    <string name="g1_home_incomplete_title">Complétez votre profil</string>
+    <string name="g1_home_incomplete_text">Ajoutez votre groupe sanguin, votre date de naissance, votre sexe et votre localisation pour être associé aux demandes urgentes.</string>
+    <string name="g1_home_incomplete_button">Compléter le profil</string>
+    <string name="g1_home_req_title_default">Demandes de sang</string>
+    <string name="g1_home_btn_new_requests">Voir les nouvelles demandes</string>
+    <string name="g1_home_btn_all_requests">Voir les demandes de sang</string>
+    <string name="g1_home_req_sub_error">Impossible de vérifier les demandes. Ouvrez la liste pour réessayer.</string>
+    <string name="g1_home_req_sub_loading">Recherche de demandes…</string>
+    <string name="g1_home_req_sub_no_group">Ajoutez votre groupe sanguin dans votre profil pour voir les demandes auxquelles vous pouvez répondre.</string>
+    <string name="g1_home_req_sub_none">Aucune demande ouverte ne correspond à votre groupe sanguin pour le moment.</string>
+    <string name="g1_home_before_title">Avant de donner</string>
+    <string name="g1_home_tip1">Un seul don peut aider à sauver jusqu\'à 3 vies.</string>
+    <string name="g1_home_tip2">Prenez un repas léger et buvez de l\'eau avant le don.</string>
+    <string name="g1_home_tip3">Apportez une pièce d\'identité et dormez bien la veille.</string>
+    <string name="g1_home_before_note">Les règles d\'éligibilité sont fixées par le centre de don du sang. Suivez les conseils de son personnel.</string>
+    <string name="g1_home_card_title">Carte de sang d\'urgence</string>
+    <string name="g1_home_card_text">Votre groupe sanguin et votre téléphone sur un seul écran, prêts à être montrés au personnel médical. Une copie est conservée sur votre téléphone après le premier chargement.</string>
+    <string name="g1_home_card_button">Afficher ma carte</string>
+    <string name="g1_home_learn">En savoir plus sur le don de sang</string>
+    <string name="g1_home_hello">Bonjour, %1$s</string>
+    <string name="g1_home_add_group">Ajoutez votre groupe sanguin pour commencer</string>
+    <string name="g1_home_group">Groupe sanguin %1$s</string>
+    <string name="g1_home_status_incomplete">Profil incomplet</string>
+    <string name="g1_home_status_resting">En repos jusqu\'au %1$s</string>
+    <string name="g1_home_status_available">Disponible pour donner</string>
+    <string name="g1_home_status_unavailable">Non disponible</string>
+    <string name="g1_don_title">Mes dons</string>
+    <string name="g1_don_help_none">Chaque don peut aider jusqu\'à 3 personnes.</string>
+    <string name="g1_don_help_people">Jusqu\'à %1$d personnes aidées. Merci !</string>
+    <string name="g1_don_next_title">Prochain don</string>
+    <string name="g1_don_next_none">Une fois votre premier don confirmé par un hôpital, la date à laquelle vous pourrez redonner apparaîtra ici.</string>
+    <string name="g1_don_can_now">Vous pouvez donner à nouveau dès maintenant.</string>
+    <string name="g1_don_can_on">Vous pouvez donner à nouveau le</string>
+    <string name="g1_don_wait_unknown">Délai d\'attente : %1$d semaines. Ajoutez votre sexe dans votre profil pour connaître la règle exacte.</string>
+    <string name="g1_don_wait_men">Délai d\'attente : %1$d semaines (hommes). Le centre de don du sang a le dernier mot.</string>
+    <string name="g1_don_wait_women">Délai d\'attente : %1$d semaines (femmes). Le centre de don du sang a le dernier mot.</string>
+    <string name="g1_don_reminder_title">Rappel</string>
+    <string name="g1_don_reminder_label">Me rappeler quand je pourrai donner à nouveau</string>
+    <string name="g1_don_reminder_hint">Une notification à 9 h le jour où votre délai d\'attente se termine.</string>
+    <string name="g1_don_notif_blocked">Les notifications sont bloquées pour cette application. Autorisez-les dans les paramètres de votre téléphone.</string>
+    <string name="g1_don_badges_title">Badges</string>
+    <string name="g1_don_badges_count">%1$d sur %2$d obtenus</string>
+    <string name="g1_don_badge_earned">Obtenu</string>
+    <string name="g1_don_badge_locked">Verrouillé</string>
+    <string name="g1_don_history_title">Historique</string>
+    <string name="g1_don_search">Rechercher par hôpital</string>
+    <string name="g1_don_newest">Les plus récents d\'abord</string>
+    <string name="g1_don_oldest">Les plus anciens d\'abord</string>
+    <string name="g1_don_empty">Aucun don pour le moment. Vos dons apparaîtront ici dès qu\'un hôpital les aura confirmés.</string>
+    <string name="g1_don_no_match">Aucun don ne correspond à « %1$s ».</string>
+    <string name="g1_badge_first_title">Première goutte</string>
+    <string name="g1_badge_first_desc">Donnez votre sang pour la première fois</string>
+    <string name="g1_badge_regular_title">Régulier</string>
+    <string name="g1_badge_regular_desc">Atteignez 3 dons</string>
+    <string name="g1_badge_committed_title">Engagé</string>
+    <string name="g1_badge_committed_desc">Atteignez 5 dons</string>
+    <string name="g1_badge_hero_title">Héros</string>
+    <string name="g1_badge_hero_desc">Atteignez 10 dons</string>
+    <string name="g1_badge_legend_title">Légende</string>
+    <string name="g1_badge_legend_desc">Atteignez 25 dons</string>
+    <string name="g1_val_select_date">Sélectionnez la date du don</string>
+    <string name="g1_val_future">La date ne peut pas être dans le futur</string>
+    <string name="g1_val_duplicate">Un don est déjà enregistré à cette date</string>
+    <string name="g1_card_title">CARTE DE SANG D\'URGENCE</string>
+    <string name="g1_card_phone">Téléphone</string>
+    <string name="g1_card_no_group">Votre groupe sanguin n\'est pas encore renseigné. Ajoutez-le dans l\'onglet Profil.</string>
+    <string name="g1_card_offline">Copie hors ligne de vos dernières informations enregistrées.</string>
+    <string name="g1_card_show">Montrez cette carte au personnel médical.</string>
+    <string name="g1_lock_prompt_title">Déverrouiller Don du Sang</string>
+    <string name="g1_lock_prompt_sub">Utilisez votre empreinte digitale ou le verrouillage de l\'écran</string>
+    <string name="g1_lock_title">Application verrouillée</string>
+    <string name="g1_lock_text">Déverrouillez avec votre empreinte digitale ou le verrouillage de l\'écran.</string>
+    <string name="g1_lock_unlock">Déverrouiller</string>
+    <string name="g1_rem_channel">Rappels de don</string>
+    <string name="g1_rem_title">Vous pouvez à nouveau donner votre sang</string>
+    <string name="g1_rem_text">Votre délai d\'attente est terminé. Merci d\'être donneur !</string>
+    <plurals name="g1_home_req_title_new">
+        <item quantity="one">%d nouvelle demande pour vous</item>
+        <item quantity="many">%d nouvelles demandes pour vous</item>
+        <item quantity="other">%d nouvelles demandes pour vous</item>
+    </plurals>
+    <plurals name="g1_home_req_sub_open">
+        <item quantity="one">%d demande ouverte à laquelle votre groupe sanguin peut répondre.</item>
+        <item quantity="many">%d demandes ouvertes auxquelles votre groupe sanguin peut répondre.</item>
+        <item quantity="other">%d demandes ouvertes auxquelles votre groupe sanguin peut répondre.</item>
+    </plurals>
+    <plurals name="g1_in_days">
+        <item quantity="one">dans %d jour</item>
+        <item quantity="many">dans %d jours</item>
+        <item quantity="other">dans %d jours</item>
+    </plurals>
+    <plurals name="g1_don_confirmed">
+        <item quantity="one">don confirmé</item>
+        <item quantity="many">dons confirmés</item>
+        <item quantity="other">dons confirmés</item>
+    </plurals>
+    <plurals name="g1_don_next_badge">
+        <item quantity="one">Encore %d don pour votre prochain badge</item>
+        <item quantity="many">Encore %d dons pour votre prochain badge</item>
+        <item quantity="other">Encore %d dons pour votre prochain badge</item>
+    </plurals>
+    <plurals name="g1_don_in_days">
+        <item quantity="one">Dans %d jour</item>
+        <item quantity="many">Dans %d jours</item>
+        <item quantity="other">Dans %d jours</item>
+    </plurals>
+    <plurals name="g1_don_badge_needs">
+        <item quantity="one">%d don</item>
+        <item quantity="many">%d dons</item>
+        <item quantity="other">%d dons</item>
+    </plurals>
+    <plurals name="g1_don_count">
+        <item quantity="one">%d don</item>
+        <item quantity="many">%d dons</item>
+        <item quantity="other">%d dons</item>
+    </plurals>
+</resources>

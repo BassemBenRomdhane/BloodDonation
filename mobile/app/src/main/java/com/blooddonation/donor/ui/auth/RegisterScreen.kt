@@ -1,5 +1,8 @@
 package com.blooddonation.donor.ui.auth
 
+import com.blooddonation.donor.util.AppStrings
+import com.blooddonation.donor.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
@@ -77,7 +80,7 @@ class RegisterViewModel(private val auth: AuthRepository) : ViewModel() {
             emailError = Validators.email(s.email),
             phoneError = Validators.phone(s.phone),
             passwordError = Validators.password(s.password),
-            consentError = if (!s.consent) "You must accept to create an account" else null,
+            consentError = if (!s.consent) AppStrings.get(R.string.g4_reg_consent_error) else null,
             error = null,
         )
         if (listOf(checked.fullNameError, checked.emailError, checked.phoneError, checked.passwordError, checked.consentError).any { it != null }) {
@@ -114,9 +117,9 @@ fun RegisterRoute(onBack: () -> Unit, onRegistered: () -> Unit) {
 
     AuthScaffold(logoHeight = 120.dp) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Create your account", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+            Text(stringResource(R.string.g4_reg_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
             Text(
-                "Join the donors who can help in an emergency.",
+                stringResource(R.string.g4_reg_subtitle),
                 color = Muted, textAlign = TextAlign.Center,
             )
         }
@@ -124,11 +127,11 @@ fun RegisterRoute(onBack: () -> Unit, onRegistered: () -> Unit) {
         state.error?.let { Banner(it) }
 
         FormCard {
-            AppTextField(state.fullName, vm::onFullName, "Full name", leadingIcon = Icons.Default.Person, error = state.fullNameError)
-            AppTextField(state.email, vm::onEmail, "Email", leadingIcon = Icons.Default.Email, error = state.emailError, keyboardType = KeyboardType.Email)
-            AppTextField(state.phone, vm::onPhone, "Phone", leadingIcon = Icons.Default.Phone, error = state.phoneError, keyboardType = KeyboardType.Phone)
+            AppTextField(state.fullName, vm::onFullName, stringResource(R.string.g4_full_name), leadingIcon = Icons.Default.Person, error = state.fullNameError)
+            AppTextField(state.email, vm::onEmail, stringResource(R.string.g4_email), leadingIcon = Icons.Default.Email, error = state.emailError, keyboardType = KeyboardType.Email)
+            AppTextField(state.phone, vm::onPhone, stringResource(R.string.g4_phone), leadingIcon = Icons.Default.Phone, error = state.phoneError, keyboardType = KeyboardType.Phone)
             AppTextField(
-                state.password, vm::onPassword, "Password", leadingIcon = Icons.Default.Lock, error = state.passwordError,
+                state.password, vm::onPassword, stringResource(R.string.g4_password), leadingIcon = Icons.Default.Lock, error = state.passwordError,
                 isPassword = true, imeAction = ImeAction.Done, onDone = vm::submit,
             )
 
@@ -144,18 +147,18 @@ fun RegisterRoute(onBack: () -> Unit, onRegistered: () -> Unit) {
                     colors = CheckboxDefaults.colors(checkedColor = Crimson),
                 )
                 Spacer(Modifier.width(10.dp))
-                Text("I agree to the collection and processing of my personal data.", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.g4_reg_consent), style = MaterialTheme.typography.bodyMedium)
             }
             state.consentError?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
 
-            PrimaryButton("Create account", vm::submit, loading = state.loading)
+            PrimaryButton(stringResource(R.string.g4_reg_button), vm::submit, loading = state.loading)
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Already registered?", color = Muted)
-            TextButton(onClick = onBack) { Text("Log in", color = Crimson, fontWeight = FontWeight.Bold) }
+            Text(stringResource(R.string.g4_reg_already), color = Muted)
+            TextButton(onClick = onBack) { Text(stringResource(R.string.g4_login_button), color = Crimson, fontWeight = FontWeight.Bold) }
         }
     }
 }

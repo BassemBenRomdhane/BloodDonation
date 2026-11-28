@@ -1,3 +1,51 @@
 <resources>
     <string name="app_name">Don du Sang</string>
+
+    <!-- Navigation and menus -->
+    <string name="nav_home">Home</string>
+    <string name="nav_requests">Requests</string>
+    <string name="nav_donations">Donations</string>
+    <string name="nav_profile">Profile</string>
+    <string name="nav_settings">Settings</string>
+    <string name="menu_more">More options</string>
+    <string name="menu_history">Confirmed donations</string>
+    <string name="menu_learn">Learn</string>
+    <string name="menu_language">Language</string>
+    <string name="menu_logout">Log out</string>
+
+    <!-- Language -->
+    <string name="language_title">Choose a language</string>
+    <string name="language_system">Phone language</string>
+
+    <!-- Common actions -->
+    <string name="action_close">Close</string>
+    <string name="action_back">Back</string>
+    <string name="action_details">Details</string>
+    <string name="action_call">Call</string>
+    <string name="action_maps">Open in maps</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_updating">Updating…</string>
+
+    <!-- Confirmed donations (history) -->
+    <string name="history_title">Confirmed donations</string>
+    <string name="history_subtitle">Donations confirmed by hospitals appear here.</string>
+    <string name="history_last">Last donation</string>
+    <string name="history_next">Next donation possible</string>
+    <string name="history_none_yet">No donation yet</string>
+    <string name="history_can_donate_now">You can donate now</string>
+    <string name="history_in_days">in %1$d days</string>
+    <string name="history_empty_title">Nothing to show</string>
+    <string name="history_empty_text">When a hospital confirms one of your donations, it will appear here.</string>
+
+    <!-- Request details -->
+    <string name="request_details_title">Request details</string>
+    <string name="request_not_found">This request is no longer open.</string>
+    <string name="request_hospital">Hospital</string>
+    <string name="request_blood_group">Blood group</string>
+    <string name="request_units">Units needed</string>
+    <string name="request_urgency">Urgency</string>
+    <string name="request_needed_by">Needed by</string>
+    <string name="request_distance">Distance</string>
+    <string name="request_no_phone_app">No phone app found.</string>
+    <string name="request_no_maps_app">No maps app found.</string>
 </resources>

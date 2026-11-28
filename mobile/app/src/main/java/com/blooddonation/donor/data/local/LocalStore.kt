@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.blooddonation.donor.util.AppLanguage
 import com.blooddonation.donor.util.DonationRules
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -37,7 +38,9 @@ class LocalStore(context: Context) {
     private fun reminderKey(email: String) = booleanPreferencesKey("reminder_${email.lowercase()}")
     private fun cardKey(email: String) = stringPreferencesKey("card_${email.lowercase()}")
     private fun seenRequestKey(email: String) = longPreferencesKey("seen_request_${email.lowercase()}")
+    private fun lastDonationKey(email: String) = stringPreferencesKey("last_donation_${email.lowercase()}")
     private val lockKey = booleanPreferencesKey("app_lock")
+    private val languageKey = stringPreferencesKey("app_language")
 
     private fun decode(raw: String?): List<Donation> =
         raw?.let { runCatching { json.decodeFromString<List<Donation>>(it) }.getOrNull() }.orEmpty()
@@ -62,6 +65,14 @@ class LocalStore(context: Context) {
             val key = donationsKey(email)
             p[key] = json.encodeToString(decode(p[key]).filterNot { it.id == id })
         }
+    }
+
+    // ---- last donation confirmed by a hospital (copy of the server value, used by the reminder and offline) ----
+
+    fun lastDonation(email: String): Flow<String?> = ds.data.map { it[lastDonationKey(email)] }
+
+    suspend fun setLastDonation(email: String, isoDate: String?) {
+        ds.edit { if (isoDate == null) it.remove(lastDonationKey(email)) else it[lastDonationKey(email)] = isoDate }
     }
 
     // ---- reminder settings ----
@@ -106,6 +117,14 @@ class LocalStore(context: Context) {
         ds.edit { it[lockKey] = enabled }
     }
 
+    // ---- interface language (per phone) ----
+
+    val language: Flow<AppLanguage> = ds.data.map { AppLanguage.fromCode(it[languageKey]) }
+
+    suspend fun setLanguage(language: AppLanguage) {
+        ds.edit { it[languageKey] = language.code }
+    }
+
     /** Removes everything stored for an account (used when the account is deleted). */
     suspend fun clearUser(email: String) {
         ds.edit { p ->
@@ -114,6 +133,7 @@ class LocalStore(context: Context) {
             p.remove(reminderKey(email))
             p.remove(cardKey(email))
             p.remove(seenRequestKey(email))
+            p.remove(lastDonationKey(email))
         }
     }
 }

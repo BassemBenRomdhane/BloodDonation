@@ -15,7 +15,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.annotation.PluralsRes
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.blooddonation.donor.R
 import androidx.compose.ui.semantics.Role as UiRole
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -30,7 +33,15 @@ import com.blooddonation.donor.appContainer
 import com.blooddonation.donor.data.model.DonError
 import com.blooddonation.donor.data.model.DonorProfile
 import com.blooddonation.donor.data.model.Session
+import com.blooddonation.donor.data.local.LocalStore
 import com.blooddonation.donor.data.repository.AuthRepository
+import com.blooddonation.donor.data.repository.DonationHistoryRepository
+import com.blooddonation.donor.reminder.ReminderCoordinator
+import com.blooddonation.donor.util.DonationHistory
+import com.blooddonation.donor.util.DonationRules
+import kotlinx.coroutines.flow.first
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import com.blooddonation.donor.data.repository.DonorRepository
 import com.blooddonation.donor.ui.components.*
 import com.blooddonation.donor.ui.card.EmergencyCardDialog
@@ -41,7 +52,6 @@ import com.blooddonation.donor.ui.requests.RequestsUiState
 import com.blooddonation.donor.ui.requests.RequestsViewModel
 import com.blooddonation.donor.ui.theme.*
 import com.blooddonation.donor.ui.toUserMessage
-import com.blooddonation.donor.util.RequestRules
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,15 +64,25 @@ data class HomeUiState(
     val profile: DonorProfile = DonorProfile(),
     val updating: Boolean = false,
     val message: String? = null,
+    /** Last donation confirmed by a hospital, and the first day the donor may give blood again. */
+    val lastDonation: LocalDate? = null,
+    val nextEligible: LocalDate? = null,
 ) {
+    /** True while the waiting period after a confirmed donation is not over: availability is locked off. */
+    val resting: Boolean get() = nextEligible != null && nextEligible.isAfter(LocalDate.now())
+
     val complete: Boolean
         get() = profile.bloodGroup != null && profile.birthDate != null &&
             profile.gender != null && profile.governorate != null
 }
 
 class HomeViewModel(
+    private val email: String,
     private val donors: DonorRepository,
     private val auth: AuthRepository,
+    private val history: DonationHistoryRepository,
+    private val store: LocalStore,
+    private val reminders: ReminderCoordinator,
 ) : ViewModel() {
     private val _state = MutableStateFlow(HomeUiState())
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
@@ -72,7 +92,7 @@ class HomeViewModel(
         viewModelScope.launch {
             _state.update { it.copy(error = null) }
             donors.getProfile().fold(
-                onSuccess = { p -> _state.update { it.copy(loading = false, profile = p) } },
+                onSuccess = { p -> applyProfile(p) },
                 onFailure = { e ->
                     if (e === DonError.SessionExpired) auth.logout()
                     else _state.update { it.copy(loading = false, error = e.toUserMessage()) }
@@ -81,9 +101,32 @@ class HomeViewModel(
         }
     }
 
+    /**
+     * Donations are confirmed by hospital staff and read from the server. While the waiting period
+     * (8 weeks for men, 12 for women) is running, "Available to donate" is switched off automatically.
+     */
+    private suspend fun applyProfile(p: DonorProfile) {
+        val last = history.list().fold(
+            onSuccess = { DonationHistory.latestDate(it) },
+            onFailure = { store.lastDonation(email).first()?.let { iso -> runCatching { LocalDate.parse(iso) }.getOrNull() } },
+        )
+        val waiting = DonationRules.waitingDaysFor(p.gender)
+        val next = DonationRules.nextEligibleDate(last, waiting)
+        val resting = next != null && next.isAfter(LocalDate.now())
+        val shown = if (resting) p.copy(available = false) else p
+
+        _state.update { it.copy(loading = false, profile = shown, lastDonation = last, nextEligible = next) }
+        store.setLastDonation(email, last?.toString())
+        store.setWaitingDays(email, waiting)
+        reminders.sync(email)
+
+        // Tell the server too, otherwise the donor would still be matched with requests.
+        if (resting && p.available) donors.updateProfile(shown)
+    }
+
     fun setAvailable(value: Boolean) {
         val before = _state.value
-        if (!before.complete || before.updating) return
+        if (!before.complete || before.updating || before.resting) return
         val updated = before.profile.copy(available = value)
         _state.update { it.copy(profile = updated, updating = true) }
         viewModelScope.launch {
@@ -104,7 +147,12 @@ class HomeViewModel(
 fun HomeRoute(session: Session, requestsVm: RequestsViewModel, onNavigate: (String) -> Unit) {
     val container = LocalContext.current.appContainer()
     val vm: HomeViewModel = viewModel(factory = viewModelFactory {
-        initializer { HomeViewModel(container.donorRepository, container.authRepository) }
+        initializer {
+            HomeViewModel(
+                session.email, container.donorRepository, container.authRepository,
+                container.donationHistoryRepository, container.localStore, container.reminders,
+            )
+        }
     })
     val state by vm.state.collectAsStateWithLifecycle()
     val requests by requestsVm.state.collectAsStateWithLifecycle()
@@ -133,7 +181,7 @@ fun HomeRoute(session: Session, requestsVm: RequestsViewModel, onNavigate: (Stri
                 verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
             ) {
                 Banner(state.error!!)
-                PrimaryButton("Retry", vm::load)
+                PrimaryButton(stringResource(R.string.g1_retry), vm::load)
             }
             else -> Column(
                 Modifier
@@ -152,7 +200,7 @@ fun HomeRoute(session: Session, requestsVm: RequestsViewModel, onNavigate: (Stri
                                 .fillMaxWidth()
                                 .toggleable(
                                     value = state.profile.available,
-                                    enabled = !state.updating,
+                                    enabled = !state.updating && !state.resting,
                                     role = UiRole.Switch,
                                     onValueChange = vm::setAvailable,
                                 ),
@@ -160,26 +208,46 @@ fun HomeRoute(session: Session, requestsVm: RequestsViewModel, onNavigate: (Stri
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("Available to donate", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.g1_home_available_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 Text(
-                                    if (state.profile.available) "You can be matched with urgent requests."
-                                    else "You won't be contacted until you turn this on.",
+                                    stringResource(
+                                        when {
+                                            state.resting -> R.string.g1_home_available_resting
+                                            state.profile.available -> R.string.g1_home_available_on
+                                            else -> R.string.g1_home_available_off
+                                        },
+                                    ),
                                     style = MaterialTheme.typography.bodySmall, color = Muted,
                                 )
                             }
                             Switch(
                                 checked = state.profile.available, onCheckedChange = null,
+                                enabled = !state.resting,
                                 colors = SwitchDefaults.colors(checkedTrackColor = Crimson, checkedThumbColor = Color.White),
+                            )
+                        }
+                        if (state.resting) {
+                            val next = state.nextEligible!!
+                            val days = DonationRules.daysUntil(next)
+                            Banner(
+                                stringResource(
+                                    R.string.g1_home_resting_message,
+                                    state.lastDonation?.let(::formatDay).orEmpty(),
+                                    formatDay(next),
+                                    quantity(R.plurals.g1_in_days, days.toInt()),
+                                    DonationRules.waitingDaysFor(state.profile.gender) / 7,
+                                ),
+                                BannerKind.Success,
                             )
                         }
                     }
                 } else {
                     FormCard {
                         SectionTitle(
-                            "Complete your profile",
-                            "Add your blood group, date of birth, gender and location so you can be matched with urgent requests.",
+                            stringResource(R.string.g1_home_incomplete_title),
+                            stringResource(R.string.g1_home_incomplete_text),
                         )
-                        PrimaryButton("Complete profile", { onNavigate(ROUTE_PROFILE) })
+                        PrimaryButton(stringResource(R.string.g1_home_incomplete_button), { onNavigate(ROUTE_PROFILE) })
                     }
                 }
 
@@ -191,30 +259,30 @@ fun HomeRoute(session: Session, requestsVm: RequestsViewModel, onNavigate: (Stri
                         ) { androidx.compose.material3.Icon(Icons.Default.Notifications, contentDescription = null, tint = Crimson) }
                         SectionTitle(requestsTitle(requests), requestsSubtitle(requests))
                     }
-                    if (requests.newCount > 0) PrimaryButton("See new requests", { onNavigate(ROUTE_REQUESTS) })
-                    else SecondaryButton("See blood requests", { onNavigate(ROUTE_REQUESTS) })
+                    if (requests.newCount > 0) PrimaryButton(stringResource(R.string.g1_home_btn_new_requests), { onNavigate(ROUTE_REQUESTS) })
+                    else SecondaryButton(stringResource(R.string.g1_home_btn_all_requests), { onNavigate(ROUTE_REQUESTS) })
                 }
 
                 FormCard {
-                    SectionTitle("Before you donate")
-                    Tip("One donation can help save up to 3 lives.")
-                    Tip("Eat a light meal and drink water beforehand.")
-                    Tip("Bring an ID and get a good night's sleep.")
+                    SectionTitle(stringResource(R.string.g1_home_before_title))
+                    Tip(stringResource(R.string.g1_home_tip1))
+                    Tip(stringResource(R.string.g1_home_tip2))
+                    Tip(stringResource(R.string.g1_home_tip3))
                     Text(
-                        "Eligibility rules are decided by the blood donation centre. Follow the advice of its staff.",
+                        stringResource(R.string.g1_home_before_note),
                         style = MaterialTheme.typography.bodySmall, color = Muted,
                     )
                 }
 
                 FormCard {
                     SectionTitle(
-                        "Emergency blood card",
-                        "Your blood group and phone on one screen, ready to show to medical staff. A copy is kept on your phone after the first load.",
+                        stringResource(R.string.g1_home_card_title),
+                        stringResource(R.string.g1_home_card_text),
                     )
-                    PrimaryButton("Show my card", { showCard = true })
+                    PrimaryButton(stringResource(R.string.g1_home_card_button), { showCard = true })
                 }
 
-                SecondaryButton("Learn about blood donation", { onNavigate(ROUTE_LEARN) })
+                SecondaryButton(stringResource(R.string.g1_home_learn), { onNavigate(ROUTE_LEARN) })
             }
         }
     }
@@ -222,24 +290,33 @@ fun HomeRoute(session: Session, requestsVm: RequestsViewModel, onNavigate: (Stri
     if (showCard) EmergencyCardDialog(session) { showCard = false }
 }
 
-private fun requestsTitle(r: RequestsUiState): String =
-    if (r.newCount > 0) "${RequestRules.plural(r.newCount, "new request")} for you" else "Blood requests"
+/** Plural text; the number is always passed as the first format argument. */
+@Composable
+private fun quantity(@PluralsRes id: Int, n: Int): String = LocalContext.current.resources.getQuantityString(id, n, n)
 
+@Composable
+private fun requestsTitle(r: RequestsUiState): String =
+    if (r.newCount > 0) quantity(R.plurals.g1_home_req_title_new, r.newCount) else stringResource(R.string.g1_home_req_title_default)
+
+@Composable
 private fun requestsSubtitle(r: RequestsUiState): String = when {
-    !r.loaded && r.error != null -> "Couldn't check for requests. Open the list to try again."
-    !r.loaded -> "Checking for requests…"
-    r.donorBloodGroup == null -> "Add your blood group in your profile to see the requests you can help with."
-    r.matchingCount == 0 -> "No open request matches your blood group right now."
-    else -> "${RequestRules.plural(r.matchingCount, "open request")} your blood group can help with."
+    !r.loaded && r.error != null -> stringResource(R.string.g1_home_req_sub_error)
+    !r.loaded -> stringResource(R.string.g1_home_req_sub_loading)
+    r.donorBloodGroup == null -> stringResource(R.string.g1_home_req_sub_no_group)
+    r.matchingCount == 0 -> stringResource(R.string.g1_home_req_sub_none)
+    else -> quantity(R.plurals.g1_home_req_sub_open, r.matchingCount)
 }
+
+private fun formatDay(date: LocalDate): String = DateTimeFormatter.ofPattern("d MMM yyyy").format(date)
 
 @Composable
 private fun HomeHero(firstName: String, state: HomeUiState) {
     val group = state.profile.bloodGroup
     val status = when {
-        !state.complete -> "Profile incomplete"
-        state.profile.available -> "Available to donate"
-        else -> "Not available"
+        !state.complete -> stringResource(R.string.g1_home_status_incomplete)
+        state.resting -> stringResource(R.string.g1_home_status_resting, formatDay(state.nextEligible!!))
+        state.profile.available -> stringResource(R.string.g1_home_status_available)
+        else -> stringResource(R.string.g1_home_status_unavailable)
     }
     Row(
         Modifier
@@ -258,11 +335,11 @@ private fun HomeHero(firstName: String, state: HomeUiState) {
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                "Hello, $firstName", color = Color.White,
+                stringResource(R.string.g1_home_hello, firstName), color = Color.White,
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
             )
             Text(
-                if (group == null) "Add your blood group to get started" else "Blood group ${group.label}",
+                if (group == null) stringResource(R.string.g1_home_add_group) else stringResource(R.string.g1_home_group, group.label),
                 color = Color.White.copy(alpha = 0.9f),
             )
             Surface(color = Color.White.copy(alpha = 0.2f), shape = CircleShape) {

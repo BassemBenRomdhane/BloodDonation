@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.blooddonation.donor.R
 import com.blooddonation.donor.ui.components.BrandTopBar
 import com.blooddonation.donor.ui.guide.GuideContent
 import com.blooddonation.donor.ui.theme.*
@@ -23,48 +25,38 @@ import com.blooddonation.donor.ui.theme.*
 private data class Article(val title: String, val paragraphs: List<String>)
 
 // General information only. The real rules come from the blood donation centre.
-private val ARTICLES = listOf(
+@Composable
+private fun articles(): List<Article> = listOf(
     Article(
-        "How a donation works",
+        stringResource(R.string.g2_art1_title),
         listOf(
-            "1. Registration: you show an ID and answer a short health questionnaire.",
-            "2. Quick check: the staff check things such as your temperature, pulse and hemoglobin.",
-            "3. Donation: for whole blood, the collection itself usually takes about 10 minutes.",
-            "4. Rest: you rest, drink something and eat a snack before leaving. The whole visit often takes around an hour.",
+            stringResource(R.string.g2_art1_p1), stringResource(R.string.g2_art1_p2),
+            stringResource(R.string.g2_art1_p3), stringResource(R.string.g2_art1_p4),
         ),
     ),
     Article(
-        "Before you donate",
+        stringResource(R.string.g2_art2_title),
         listOf(
-            "Drink plenty of water the day before and on the day.",
-            "Eat a normal meal. Do not donate on an empty stomach.",
-            "Sleep well the night before.",
-            "Bring an ID, and tell the staff about any medication you take.",
+            stringResource(R.string.g2_art2_p1), stringResource(R.string.g2_art2_p2),
+            stringResource(R.string.g2_art2_p3), stringResource(R.string.g2_art2_p4),
         ),
     ),
     Article(
-        "After you donate",
+        stringResource(R.string.g2_art3_title),
         listOf(
-            "Rest for a few minutes and drink something before you leave.",
-            "Keep the bandage on for the time the staff recommend.",
-            "Avoid heavy exercise for the rest of the day.",
-            "If you feel dizzy, sit or lie down. If it does not pass, ask the staff or a doctor.",
+            stringResource(R.string.g2_art3_p1), stringResource(R.string.g2_art3_p2),
+            stringResource(R.string.g2_art3_p3), stringResource(R.string.g2_art3_p4),
         ),
     ),
     Article(
-        "Myths and facts",
+        stringResource(R.string.g2_art4_title),
         listOf(
-            "Myth: donating makes you weak. Fact: most people feel fine. The fluid is usually replaced within a day and the red cells within a few weeks.",
-            "Myth: it hurts a lot. Fact: you feel a quick pinch when the needle goes in.",
-            "Myth: you can catch an illness by donating. Fact: sterile, single-use equipment is used for every donor.",
+            stringResource(R.string.g2_art4_p1), stringResource(R.string.g2_art4_p2), stringResource(R.string.g2_art4_p3),
         ),
     ),
     Article(
-        "When you may not be able to donate",
-        listOf(
-            "Some situations can delay or prevent a donation, for example being unwell, some medications, recent surgery, a recent tattoo or travel, pregnancy, or a low hemoglobin level.",
-            "The rules are decided by the blood donation centre. Always answer the questionnaire honestly: it protects you and the patient.",
-        ),
+        stringResource(R.string.g2_art5_title),
+        listOf(stringResource(R.string.g2_art5_p1), stringResource(R.string.g2_art5_p2)),
     ),
 )
 
@@ -77,11 +69,11 @@ fun LearnRoute() {
         Column(Modifier.padding(padding).fillMaxSize()) {
             TabRow(selectedTabIndex = tab, containerColor = Color.White, contentColor = Crimson) {
                 Tab(
-                    selected = tab == 0, onClick = { tab = 0 }, text = { Text("Learn") },
+                    selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.menu_learn)) },
                     selectedContentColor = Crimson, unselectedContentColor = Muted,
                 )
                 Tab(
-                    selected = tab == 1, onClick = { tab = 1 }, text = { Text("Compatibility") },
+                    selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.g2_learn_tab_compat)) },
                     selectedContentColor = Crimson, unselectedContentColor = Muted,
                 )
             }
@@ -100,17 +92,17 @@ private fun LearnArticles() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Learn about donating", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
-            Text("Tap a topic to read it.", color = Muted)
+            Text(stringResource(R.string.g2_learn_heading), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+            Text(stringResource(R.string.g2_learn_tap), color = Muted)
         }
         Surface(color = Blush, shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, Border)) {
             Text(
-                "General information only, not medical advice. Follow the instructions of your blood donation centre.",
+                stringResource(R.string.g2_learn_disclaimer),
                 style = MaterialTheme.typography.bodySmall, color = DarkCrimson,
                 modifier = Modifier.padding(12.dp),
             )
         }
-        ARTICLES.forEach { ArticleCard(it) }
+        articles().forEach { ArticleCard(it) }
     }
 }
 
@@ -131,7 +123,7 @@ private fun ArticleCard(article: Article) {
                 )
                 Icon(
                     if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                    contentDescription = if (expanded) "Collapse" else "Expand", tint = Crimson,
+                    contentDescription = stringResource(if (expanded) R.string.g2_learn_collapse else R.string.g2_learn_expand), tint = Crimson,
                 )
             }
             if (expanded) {

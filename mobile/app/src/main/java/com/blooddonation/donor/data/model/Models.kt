@@ -1,5 +1,8 @@
 package com.blooddonation.donor.data.model
 
+import androidx.annotation.StringRes
+import com.blooddonation.donor.R
+import com.blooddonation.donor.util.AppStrings
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
 
@@ -15,13 +18,23 @@ enum class BloodGroup(val label: String) {
 }
 
 @Serializable
-enum class Gender(val label: String) {
-    MALE("Male"), FEMALE("Female")
+enum class Gender(@StringRes private val res: Int) {
+    MALE(R.string.g4_gender_male), FEMALE(R.string.g4_gender_female);
+
+    /** Translated in the language chosen in the app. */
+    val label: String get() = AppStrings.get(res)
 }
 
 // ---- Domain ----
 
-data class Session(val token: String, val role: Role, val fullName: String, val email: String)
+data class Session(
+    val token: String,
+    val role: Role,
+    val fullName: String,
+    val email: String,
+    /** Long-lived token used to get a new [token] when it expires (empty with the offline demo backend). */
+    val refreshToken: String = "",
+)
 
 data class DonorProfile(
     val bloodGroup: BloodGroup? = null,
@@ -32,7 +45,10 @@ data class DonorProfile(
 )
 
 /** The prototype lets the donor pick a governorate; the backend stores latitude/longitude. */
-data class Governorate(val name: String, val latitude: Double, val longitude: Double)
+data class Governorate(val id: String, val latitude: Double, val longitude: Double) {
+    /** Display name in the language chosen in the app (the id is the English/Latin name). */
+    val name: String get() = AppStrings.get(Governorates.nameRes(id))
+}
 
 object Governorates {
     val all = listOf(
@@ -62,6 +78,34 @@ object Governorates {
         Governorate("Zaghouan", 36.4029, 10.1429),
     )
 
+    fun nameRes(id: String): Int = when (id) {
+        "Ariana" -> R.string.g4_gov_ariana
+        "Béja" -> R.string.g4_gov_beja
+        "Ben Arous" -> R.string.g4_gov_ben_arous
+        "Bizerte" -> R.string.g4_gov_bizerte
+        "Gabès" -> R.string.g4_gov_gabes
+        "Gafsa" -> R.string.g4_gov_gafsa
+        "Jendouba" -> R.string.g4_gov_jendouba
+        "Kairouan" -> R.string.g4_gov_kairouan
+        "Kasserine" -> R.string.g4_gov_kasserine
+        "Kébili" -> R.string.g4_gov_kebili
+        "Le Kef" -> R.string.g4_gov_kef
+        "Mahdia" -> R.string.g4_gov_mahdia
+        "La Manouba" -> R.string.g4_gov_manouba
+        "Médenine" -> R.string.g4_gov_medenine
+        "Monastir" -> R.string.g4_gov_monastir
+        "Nabeul" -> R.string.g4_gov_nabeul
+        "Sfax" -> R.string.g4_gov_sfax
+        "Sidi Bouzid" -> R.string.g4_gov_sidi_bouzid
+        "Siliana" -> R.string.g4_gov_siliana
+        "Sousse" -> R.string.g4_gov_sousse
+        "Tataouine" -> R.string.g4_gov_tataouine
+        "Tozeur" -> R.string.g4_gov_tozeur
+        "Tunis" -> R.string.g4_gov_tunis
+        "Zaghouan" -> R.string.g4_gov_zaghouan
+        else -> R.string.g4_err_generic
+    }
+
     fun nearest(lat: Double, lng: Double): Governorate =
         all.minBy { (it.latitude - lat) * (it.latitude - lat) + (it.longitude - lng) * (it.longitude - lng) }
 }
@@ -77,7 +121,11 @@ data class Account(
 // ---- Blood requests published by hospitals ----
 
 @Serializable
-enum class Urgency(val label: String) { NORMAL("Normal"), URGENT("Urgent"), CRITICAL("Critical") }
+enum class Urgency(@StringRes private val res: Int) {
+    NORMAL(R.string.g4_urgency_normal), URGENT(R.string.g4_urgency_urgent), CRITICAL(R.string.g4_urgency_critical);
+
+    val label: String get() = AppStrings.get(res)
+}
 
 /** One open request of a verified hospital, already matched to this donor by the server. */
 data class BloodRequest(
@@ -110,6 +158,15 @@ data class Offer(
     val neededBy: LocalDate?,
     val notes: String?,
     val distanceKm: Double?,
+)
+
+/** A donation confirmed by a hospital: it is part of the donor's history. */
+data class DonationRecord(
+    val id: Long,
+    val hospitalName: String,
+    val hospitalAddress: String,
+    val bloodGroup: BloodGroup,
+    val date: LocalDate,
 )
 
 /** What the server returned: the requests plus what it matched them on. */
@@ -150,7 +207,10 @@ data class RegisterRequest(
 data class LoginRequest(val email: String, val password: String)
 
 @Serializable
-data class LoginResponse(val token: String, val role: Role, val fullName: String)
+data class LoginResponse(val token: String, val refreshToken: String? = null, val role: Role, val fullName: String)
+
+@Serializable
+data class RefreshRequest(val refreshToken: String)
 
 @Serializable
 data class ProfileDto(
@@ -217,4 +277,14 @@ data class OfferDto(
     val neededBy: String? = null, // ISO yyyy-MM-dd
     val notes: String? = null,
     val distanceKm: Double? = null,
+)
+
+@Serializable
+data class DonationDto(
+    val id: Long,
+    val requestId: Long = 0,
+    val hospitalName: String,
+    val hospitalAddress: String = "",
+    val bloodGroup: BloodGroup,
+    val donationDate: String, // ISO yyyy-MM-dd
 )

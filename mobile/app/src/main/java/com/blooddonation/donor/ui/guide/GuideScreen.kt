@@ -1,5 +1,7 @@
 package com.blooddonation.donor.ui.guide
 
+import androidx.compose.ui.res.stringResource
+import com.blooddonation.donor.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -72,34 +74,34 @@ fun GuideContent() {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Blood compatibility", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
-                Text("Choose a blood group to see who it can give to and receive from.", color = Muted)
+                Text(stringResource(R.string.g2_guide_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+                Text(stringResource(R.string.g2_guide_subtitle), color = Muted)
             }
 
             FormCard {
                 BloodGroupSelector(state.selected, vm::select, error = null)
                 if (state.selected != null && state.selected == state.mine) {
-                    Text("This is your blood group.", color = Crimson, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.g2_guide_mine), color = Crimson, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
                 }
             }
 
             state.selected?.let { group ->
                 FormCard {
-                    SectionTitle("${group.label} can donate to")
+                    SectionTitle(stringResource(R.string.g2_guide_can_donate_to, group.label))
                     GroupChips(Compatibility.canDonateTo(group))
                 }
                 FormCard {
-                    SectionTitle("${group.label} can receive from")
+                    SectionTitle(stringResource(R.string.g2_guide_can_receive_from, group.label))
                     GroupChips(Compatibility.canReceiveFrom(group))
                 }
             }
 
             FormCard {
-                SectionTitle("Good to know")
-                Text("O- is the universal donor: its red blood cells can be given to every blood group.", style = MaterialTheme.typography.bodyMedium)
-                Text("AB+ is the universal recipient: it can receive red blood cells from every blood group.", style = MaterialTheme.typography.bodyMedium)
+                SectionTitle(stringResource(R.string.g2_guide_good_to_know))
+                Text(stringResource(R.string.g2_guide_o_neg), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.g2_guide_ab_pos), style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "This guide covers red blood cells (whole blood). Plasma and platelets follow different rules.",
+                    stringResource(R.string.g2_guide_note),
                     style = MaterialTheme.typography.bodySmall, color = Muted,
                 )
             }

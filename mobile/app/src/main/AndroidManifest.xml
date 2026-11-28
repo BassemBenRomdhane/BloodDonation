@@ -23,5 +23,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Second activity, opened with an explicit intent (extras: request id + hospital name). -->
+        <activity
+            android:name=".RequestDetailActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>

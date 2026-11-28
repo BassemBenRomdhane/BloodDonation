@@ -1,5 +1,6 @@
 package com.blooddonation.donor.util
 
+import com.blooddonation.donor.R
 import java.time.LocalDate
 import java.time.Period
 
@@ -9,28 +10,32 @@ object Validators {
     const val MIN_AGE = 18
     const val MAX_AGE = 65
 
+    /** Translated message; on a plain JVM (unit tests, no Android resources) a generic text is returned instead. */
+    private fun msg(@androidx.annotation.StringRes id: Int, vararg args: Any): String =
+        runCatching { AppStrings.get(id, *args) }.getOrDefault("Invalid value")
+
     private val EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
     private val PHONE = Regex("^(\\+216)?\\d{8}$")
 
     fun fullName(v: String): String? =
-        if (v.trim().length < 2) "Enter your full name" else null
+        if (v.trim().length < 2) msg(R.string.g4_val_full_name) else null
 
     fun email(v: String): String? =
-        if (!EMAIL.matches(v.trim())) "Enter a valid e-mail address" else null
+        if (!EMAIL.matches(v.trim())) msg(R.string.g4_val_email) else null
 
     fun phone(v: String): String? =
-        if (!PHONE.matches(v.filterNot { it == ' ' })) "Enter a valid phone number (8 digits)" else null
+        if (!PHONE.matches(v.filterNot { it == ' ' })) msg(R.string.g4_val_phone) else null
 
     fun password(v: String): String? = when {
-        v.length < 8 -> "At least 8 characters"
-        v.none { it.isLetter() } || v.none { it.isDigit() } -> "Use letters and digits"
+        v.length < 8 -> msg(R.string.g4_val_password_min)
+        v.none { it.isLetter() } || v.none { it.isDigit() } -> msg(R.string.g4_val_password_mix)
         else -> null
     }
 
     fun birthDate(date: LocalDate?, today: LocalDate = LocalDate.now()): String? {
-        if (date == null) return "Select your date of birth"
-        if (date.isAfter(today)) return "Date of birth cannot be in the future"
+        if (date == null) return msg(R.string.g4_val_birth_select)
+        if (date.isAfter(today)) return msg(R.string.g4_val_birth_future)
         val age = Period.between(date, today).years
-        return if (age < MIN_AGE || age > MAX_AGE) "Donors must be between $MIN_AGE and $MAX_AGE years old" else null
+        return if (age < MIN_AGE || age > MAX_AGE) msg(R.string.g4_val_birth_range, MIN_AGE, MAX_AGE) else null
     }
 }

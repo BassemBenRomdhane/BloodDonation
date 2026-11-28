@@ -19,12 +19,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.blooddonation.donor.R
 import com.blooddonation.donor.data.model.DonError
 import com.blooddonation.donor.data.model.Offer
 import com.blooddonation.donor.data.repository.AuthRepository
@@ -32,6 +34,8 @@ import com.blooddonation.donor.data.repository.OffersRepository
 import com.blooddonation.donor.ui.theme.Crimson
 import com.blooddonation.donor.ui.theme.Muted
 import com.blooddonation.donor.ui.toUserMessage
+import com.blooddonation.donor.util.AppStrings
+import com.blooddonation.donor.util.RequestRules
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -84,8 +88,9 @@ class OffersViewModel(
                     _state.update {
                         it.copy(
                             busy = false, offers = it.offers.filter { o -> o.id != offer.id },
-                            message = if (accept) "Thank you! The hospital can now see your location and will contact you."
-                            else "Request declined. It was sent to the next donor.",
+                            message = AppStrings.get(
+                                if (accept) R.string.g3_offer_accepted_msg else R.string.g3_offer_declined_msg,
+                            ),
                         )
                     }
                 },
@@ -124,30 +129,35 @@ fun OfferPrompt(vm: OffersViewModel) {
     val offer = state.current ?: return
     AlertDialog(
         onDismissRequest = { vm.later(offer.id) },
-        title = { Text("Can you donate blood?", fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.g3_offer_title), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(offer.hospitalName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                val units = when (offer.unitsNeeded) {
+                    1 -> stringResource(R.string.g3_offer_units_one, offer.bloodGroup.label)
+                    2 -> stringResource(R.string.g3_offer_units_two, offer.bloodGroup.label)
+                    else -> stringResource(R.string.g3_offer_units_other, offer.unitsNeeded, offer.bloodGroup.label)
+                }
                 Text(
-                    "${offer.unitsNeeded} unit${if (offer.unitsNeeded > 1) "s" else ""} of ${offer.bloodGroup.label} · ${offer.urgency.label}",
+                    stringResource(R.string.g3_offer_summary, units, offer.urgency.label),
                     color = Crimson, fontWeight = FontWeight.SemiBold,
                 )
                 if (offer.hospitalAddress.isNotBlank()) Text(offer.hospitalAddress)
-                offer.distanceKm?.let { Text("$it km from you", color = Muted) }
-                offer.neededBy?.let { Text("Needed by $it", color = Muted) }
+                offer.distanceKm?.let { Text(stringResource(R.string.g3_offer_distance, it.toString()), color = Muted) }
+                offer.neededBy?.let { Text(stringResource(R.string.g3_offer_needed_by, RequestRules.dueLabel(it)), color = Muted) }
                 offer.notes?.let { Text(it) }
-                offer.hospitalPhone?.let { Text("Phone: $it", color = Muted) }
-                Text("If you accept, the hospital can see your location. Tap outside to answer later.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                offer.hospitalPhone?.let { Text(stringResource(R.string.g3_offer_phone, it), color = Muted) }
+                Text(stringResource(R.string.g3_offer_hint), color = Muted, style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {
             Button(
                 onClick = { vm.answer(offer, accept = true) }, enabled = !state.busy,
                 colors = ButtonDefaults.buttonColors(containerColor = Crimson, contentColor = Color.White),
-            ) { Text("Accept") }
+            ) { Text(stringResource(R.string.g3_offer_accept)) }
         },
         dismissButton = {
-            TextButton(onClick = { vm.answer(offer, accept = false) }, enabled = !state.busy) { Text("Decline", color = Muted) }
+            TextButton(onClick = { vm.answer(offer, accept = false) }, enabled = !state.busy) { Text(stringResource(R.string.g3_offer_decline), color = Muted) }
         },
     )
 }

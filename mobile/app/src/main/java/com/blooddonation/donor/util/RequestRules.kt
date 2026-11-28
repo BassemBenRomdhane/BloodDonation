@@ -1,5 +1,6 @@
 package com.blooddonation.donor.util
 
+import com.blooddonation.donor.R
 import com.blooddonation.donor.data.model.BloodRequest
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -72,6 +73,28 @@ object RequestRules {
             1L -> "Tomorrow"
             in 2L..6L -> "In $days days"
             else -> neededBy.format(DateFormat)
+        }
+    }
+
+    // ---- translated versions used by the screens (the functions above keep English output for the unit tests) ----
+
+    /** Like [formatDistance] but with the unit written in the language chosen in the app. */
+    fun distanceLabel(km: Double?): String? = when {
+        km == null -> null
+        km < 1.0 -> AppStrings.get(R.string.g3_distance_less_than_1)
+        km < 10.0 -> AppStrings.get(R.string.g3_distance_km, String.format(java.util.Locale.US, "%.1f", km))
+        else -> AppStrings.get(R.string.g3_distance_km, Math.round(km).toString())
+    }
+
+    /** Like [dueText] but translated; dates follow the language chosen in the app. */
+    fun dueLabel(neededBy: LocalDate?, today: LocalDate = LocalDate.now()): String {
+        if (neededBy == null) return "-"
+        return when (val days = ChronoUnit.DAYS.between(today, neededBy)) {
+            0L -> AppStrings.get(R.string.g3_due_today)
+            1L -> AppStrings.get(R.string.g3_due_tomorrow)
+            2L -> AppStrings.get(R.string.g3_due_in_two_days)
+            in 3L..6L -> AppStrings.get(R.string.g3_due_in_days, days.toInt())
+            else -> neededBy.format(DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.getDefault()))
         }
     }
 
