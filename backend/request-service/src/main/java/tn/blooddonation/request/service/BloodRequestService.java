@@ -59,8 +59,14 @@ public class BloodRequestService {
         r.assignHospital(h);
         apply(r, dto);
         BloodRequest saved = requests.save(r);
-        offerService.dispatch(saved);
+        offerService.dispatchWave(saved); // first wave; the scheduler sends the next ones
         return saved;
+    }
+
+    /** Open requests that are still within their date: candidates for the next wave of alerts. */
+    @Transactional(readOnly = true)
+    public List<BloodRequest> openRequests() {
+        return requests.findByStatus(RequestStatus.OPEN).stream().filter(r -> !r.isExpired()).toList();
     }
 
     @Transactional(readOnly = true)

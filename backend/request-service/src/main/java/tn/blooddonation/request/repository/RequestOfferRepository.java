@@ -47,6 +47,10 @@ public interface RequestOfferRepository extends JpaRepository<RequestOffer, Long
     List<RequestOffer> findStale(@Param("status") OfferStatus status, @Param("limit") LocalDateTime limit,
                                  @Param("requestStatus") RequestStatus requestStatus);
 
+    /** When the last alert was sent for this request (null if none yet). */
+    @Query("select max(o.createdAt) from RequestOffer o where o.request.id = :requestId")
+    LocalDateTime findLastAlertAt(@Param("requestId") Long requestId);
+
     long countByStatus(OfferStatus status);
 
     long countByDonationConfirmedTrue();

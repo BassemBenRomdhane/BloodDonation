@@ -31,7 +31,9 @@ import org.springframework.beans.factory.annotation.Value;
 import tn.blooddonation.common.enums.Gender;
 
 /**
- * Sends a blood request to one donor at a time: the closest compatible donor who has not been asked yet.
+ * Sends a blood request to donors in waves: each wave alerts the closest compatible donors who have not been asked
+ * yet (alertsPerUnit x the units still missing, e.g. 8 alerts for 4 units); a new wave is sent every few minutes
+ * (see RequestScheduler) until the hospital has confirmed all the donations needed.
  * Candidate profiles come from donor-service, their account status (ACTIVE / BLOCKED) from auth-service.
  */
 @Service
@@ -41,40 +43,61 @@ public class OfferService {
     private final UserClient userClient;
     private final int menWaitingDays;
     private final int womenWaitingDays;
+    private final int alertsPerUnit;
 
     public OfferService(RequestOfferRepository offers, DonorClient donorClient, UserClient userClient,
                         @Value("${app.eligibility.men-days:56}") int menWaitingDays,
-                        @Value("${app.eligibility.women-days:84}") int womenWaitingDays) {
+                        @Value("${app.eligibility.women-days:84}") int womenWaitingDays,
+                        @Value("${app.alerts.per-unit:2}") int alertsPerUnit) {
+        this.alertsPerUnit = Math.max(1, alertsPerUnit);
         this.offers = offers; this.donorClient = donorClient; this.userClient = userClient;
         this.menWaitingDays = menWaitingDays; this.womenWaitingDays = womenWaitingDays;
     }
 
-    /** Creates a PENDING offer for the next closest donor; returns null when nobody is left to ask. */
+    /**
+     * Sends one wave of alerts: PENDING offers for the closest compatible, eligible donors not asked yet.
+     * Wave size = alertsPerUnit x units still missing (units needed - donations already confirmed).
+     * Returns how many donors were alerted (0 when the request is closed or nobody is left to ask).
+     */
     @Transactional
-    public RequestOffer dispatch(BloodRequest r) {
+    public int dispatchWave(BloodRequest r) {
+        if (!r.isOpen() || r.isExpired()) return 0;
+        long missing = Math.max(1, r.getUnitsNeeded() - offers.countConfirmedForRequest(r.getId()));
+        int waveSize = (int) (missing * alertsPerUnit);
+
         Set<Long> asked = new HashSet<>(offers.findDonorIdsByRequestId(r.getId()));
         List<DonorProfileInternalDto> matching = donorClient.dispatchable().stream()
                 .filter(p -> !asked.contains(p.userId()))
                 .filter(p -> p.bloodGroup() != null && p.bloodGroup().canGiveTo(r.getBloodGroup()))
                 .filter(p -> p.latitude() != null && p.longitude() != null)
                 .toList();
-        if (matching.isEmpty()) return null;
+        if (matching.isEmpty()) return 0;
 
         Map<Long, LocalDate> lastDonation = lastDonations(matching);
         List<DonorProfileInternalDto> candidates = matching.stream()
                 .filter(p -> isEligible(p, lastDonation.get(p.userId())))
                 .toList();
-        if (candidates.isEmpty()) return null;
+        if (candidates.isEmpty()) return 0;
 
         Set<Long> activeDonors = userClient.byIds(candidates.stream().map(DonorProfileInternalDto::userId).toList())
                 .stream().filter(u -> u.status() == UserStatus.ACTIVE && u.role() == Role.DONOR)
                 .map(UserSummaryDto::id).collect(Collectors.toSet());
 
-        return candidates.stream()
+        List<DonorProfileInternalDto> chosen = candidates.stream()
                 .filter(p -> activeDonors.contains(p.userId()))
-                .min(Comparator.comparingDouble(p -> km(p, r)))
-                .map(p -> offers.save(new RequestOffer(r, p.userId(), RequestMatching.round1(km(p, r)))))
-                .orElse(null);
+                .sorted(Comparator.comparingDouble(p -> km(p, r)))
+                .limit(waveSize)
+                .toList();
+        for (DonorProfileInternalDto p : chosen)
+            offers.save(new RequestOffer(r, p.userId(), RequestMatching.round1(km(p, r))));
+        return chosen.size();
+    }
+
+    /** True when no alert was sent for this request in the last [minutes] minutes (or none was ever sent). */
+    @Transactional(readOnly = true)
+    public boolean waveDue(Long requestId, int minutes) {
+        LocalDateTime last = offers.findLastAlertAt(requestId);
+        return last == null || last.isBefore(LocalDateTime.now().minusMinutes(minutes));
     }
 
     @Transactional(readOnly = true)
@@ -89,12 +112,11 @@ public class OfferService {
         pendingOffer(donorId, offerId).respond(OfferStatus.ACCEPTED);
     }
 
-    /** The donor declines: the request stays open and goes to the next closest compatible donor. */
+    /** The donor declines: the request stays open; the next wave alerts other donors. */
     @Transactional
     public void decline(Long donorId, Long offerId) {
         RequestOffer o = pendingOffer(donorId, offerId);
         o.respond(OfferStatus.DECLINED);
-        dispatch(o.getRequest());
     }
 
     /** Name / phone (auth-service) and location (donor-service) of the donors who ACCEPTED are fetched in two batch calls. */
@@ -170,19 +192,18 @@ public class OfferService {
         // a donor can only answer their own offers (404 so other ids are not revealed)
         if (!o.getDonorId().equals(donorId)) throw ApiException.notFound("Offer not found.");
         if (o.getStatus() == OfferStatus.EXPIRED)
-            throw ApiException.conflict("This request was sent to another donor because it was not answered in time.");
+            throw ApiException.conflict("This alert expired because it was not answered in time.");
         if (o.getStatus() != OfferStatus.PENDING) throw ApiException.conflict("You already answered this request.");
         if (!o.getRequest().isOpen()) throw ApiException.conflict("This request is no longer open.");
         return o;
     }
-    /** Donors whose offers nobody answered within the timeout lose them; each request goes to the next closest donor. */
+    /** Offers nobody answered within the timeout expire (the next wave alerts other donors). */
     @Transactional
     public int expireStale(int timeoutMinutes) {
         List<RequestOffer> stale = offers.findStale(OfferStatus.PENDING,
                 LocalDateTime.now().minusMinutes(timeoutMinutes), RequestStatus.OPEN);
         for (RequestOffer o : stale) {
             o.expire();
-            if (!o.getRequest().isExpired()) dispatch(o.getRequest());
         }
         return stale.size();
     }
