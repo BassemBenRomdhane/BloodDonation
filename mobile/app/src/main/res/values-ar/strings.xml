@@ -1,0 +1,46 @@
+<resources>
+    <string name="app_name">التبرع بالدم</string>
+
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_requests">الطلبات</string>
+    <string name="nav_donations">التبرعات</string>
+    <string name="nav_profile">الملف الشخصي</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="menu_more">المزيد من الخيارات</string>
+    <string name="menu_history">التبرعات المؤكدة</string>
+    <string name="menu_learn">تعلّم</string>
+    <string name="menu_language">اللغة</string>
+    <string name="menu_logout">تسجيل الخروج</string>
+
+    <string name="language_title">اختر اللغة</string>
+    <string name="language_system">لغة الهاتف</string>
+
+    <string name="action_close">إغلاق</string>
+    <string name="action_back">رجوع</string>
+    <string name="action_details">التفاصيل</string>
+    <string name="action_call">اتصال</string>
+    <string name="action_maps">عرض على الخريطة</string>
+    <string name="action_refresh">تحديث</string>
+    <string name="action_updating">جارٍ التحديث…</string>
+
+    <string name="history_title">التبرعات المؤكدة</string>
+    <string name="history_subtitle">تظهر هنا التبرعات التي أكدتها المستشفيات.</string>
+    <string name="history_last">آخر تبرع</string>
+    <string name="history_next">التبرع القادم ممكن</string>
+    <string name="history_none_yet">لا يوجد تبرع بعد</string>
+    <string name="history_can_donate_now">يمكنك التبرع الآن</string>
+    <string name="history_in_days">بعد %1$d يومًا</string>
+    <string name="history_empty_title">لا شيء لعرضه</string>
+    <string name="history_empty_text">عندما تؤكد مستشفى أحد تبرعاتك سيظهر هنا.</string>
+
+    <string name="request_details_title">تفاصيل الطلب</string>
+    <string name="request_not_found">لم يعد هذا الطلب مفتوحًا.</string>
+    <string name="request_hospital">المستشفى</string>
+    <string name="request_blood_group">فصيلة الدم</string>
+    <string name="request_units">الوحدات المطلوبة</string>
+    <string name="request_urgency">الاستعجال</string>
+    <string name="request_needed_by">مطلوب قبل</string>
+    <string name="request_distance">المسافة</string>
+    <string name="request_no_phone_app">لا يوجد تطبيق اتصال.</string>
+    <string name="request_no_maps_app">لا يوجد تطبيق خرائط.</string>
+</resources>

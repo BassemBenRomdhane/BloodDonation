@@ -1,5 +1,8 @@
 package com.blooddonation.donor.ui.profile
 
+import com.blooddonation.donor.util.AppStrings
+import androidx.compose.ui.res.stringResource
+import com.blooddonation.donor.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -116,10 +119,10 @@ class ProfileViewModel(
         val s = _state.value
         if (s.saving) return
         val errors = ProfileErrors(
-            bloodGroup = if (s.bloodGroup == null) "Select your blood group" else null,
+            bloodGroup = if (s.bloodGroup == null) AppStrings.get(R.string.g2_profile_select_blood_group) else null,
             birthDate = Validators.birthDate(s.birthDate),
-            gender = if (s.gender == null) "Select your gender" else null,
-            location = if (s.governorate == null) "Select your location" else null,
+            gender = if (s.gender == null) AppStrings.get(R.string.g2_profile_select_gender) else null,
+            location = if (s.governorate == null) AppStrings.get(R.string.g2_profile_select_location) else null,
         )
         if (errors.any) {
             _state.update { it.copy(errors = errors) }
@@ -129,7 +132,7 @@ class ProfileViewModel(
             _state.update { it.copy(saving = true, errors = ProfileErrors()) }
             val profile = DonorProfile(s.bloodGroup, s.birthDate, s.gender, s.governorate, s.available)
             donors.updateProfile(profile).fold(
-                onSuccess = { _state.update { it.copy(saving = false, message = "Profile updated") } },
+                onSuccess = { _state.update { it.copy(saving = false, message = AppStrings.get(R.string.g2_profile_updated)) } },
                 onFailure = { e ->
                     if (e === DonError.SessionExpired) auth.logout()
                     else _state.update { it.copy(saving = false, message = e.toUserMessage()) }
@@ -150,17 +153,19 @@ fun ProfileRoute(session: Session) {
     val ready = !state.loading && state.loadError == null
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val gpsFailedText = stringResource(R.string.g2_profile_gps_failed)
+    val permDeniedText = stringResource(R.string.g2_profile_perm_denied)
     val locate: () -> Unit = {
         vm.onLocating(true)
         scope.launch {
             val pos = context.currentLocation()
-            if (pos == null) vm.onGpsFailed("Could not get your position. Turn on GPS and try again.")
+            if (pos == null) vm.onGpsFailed(gpsFailedText)
             else vm.onGps(pos.first, pos.second)
         }
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         if (granted.values.any { it }) locate()
-        else vm.onGpsFailed("Location permission denied. You can still choose your governorate.")
+        else vm.onGpsFailed(permDeniedText)
     }
 
     LaunchedEffect(state.message) {
@@ -185,7 +190,7 @@ fun ProfileRoute(session: Session) {
                 verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
             ) {
                 Banner(state.loadError!!)
-                PrimaryButton("Retry", vm::load)
+                PrimaryButton(stringResource(R.string.g2_retry), vm::load)
             }
             else -> Column(
                 Modifier
@@ -198,25 +203,25 @@ fun ProfileRoute(session: Session) {
                 ProfileHero(name = session.fullName, state = state)
 
                 FormCard {
-                    SectionTitle("Blood group", "It decides which urgent requests you can answer.")
+                    SectionTitle(stringResource(R.string.g2_profile_blood_group), stringResource(R.string.g2_profile_blood_group_hint))
                     BloodGroupSelector(state.bloodGroup, vm::onBloodGroup, state.errors.bloodGroup)
                 }
 
                 FormCard {
-                    SectionTitle("Personal information")
+                    SectionTitle(stringResource(R.string.g2_profile_personal_info))
                     BirthDateField(state.birthDate, vm::onBirthDate, state.errors.birthDate)
                     DropdownField(
-                        label = "Gender", valueText = state.gender?.label.orEmpty(),
+                        label = stringResource(R.string.g2_profile_gender), valueText = state.gender?.label.orEmpty(),
                         options = Gender.entries, optionLabel = { it.label },
                         onSelect = vm::onGender, error = state.errors.gender,
                     )
                     DropdownField(
-                        label = "Location", valueText = state.governorate?.name.orEmpty(),
+                        label = stringResource(R.string.g2_profile_location), valueText = state.governorate?.name.orEmpty(),
                         options = Governorates.all, optionLabel = { it.name },
                         onSelect = vm::onGovernorate, error = state.errors.location,
                     )
                     SecondaryButton(
-                        if (state.locating) "Locating..." else "Use my current location (GPS)",
+                        stringResource(if (state.locating) R.string.g2_profile_locating else R.string.g2_profile_use_gps),
                         onClick = {
                             if (!state.locating) permission.launch(
                                 arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
@@ -225,28 +230,6 @@ fun ProfileRoute(session: Session) {
                     )
                 }
 
-                FormCard {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .toggleable(value = state.available, role = UiRole.Switch, onValueChange = vm::onAvailable),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("Available to donate", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text(
-                                if (state.available) "You will be matched with urgent requests for your blood group."
-                                else "You won't be contacted until you turn this on.",
-                                style = MaterialTheme.typography.bodySmall, color = Muted,
-                            )
-                        }
-                        Switch(
-                            checked = state.available, onCheckedChange = null,
-                            colors = SwitchDefaults.colors(checkedTrackColor = Crimson, checkedThumbColor = Color.White),
-                        )
-                    }
-                }
             }
         }
     }
@@ -272,7 +255,7 @@ private fun ProfileHero(name: String, state: ProfileUiState) {
                 Text(state.bloodGroup?.label ?: "?", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
             }
             Column {
-                Text("Hello,", color = Color.White.copy(alpha = 0.85f))
+                Text(stringResource(R.string.g2_profile_hello), color = Color.White.copy(alpha = 0.85f))
                 Text(
                     name, color = Color.White, style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -287,8 +270,8 @@ private fun ProfileHero(name: String, state: ProfileUiState) {
                 trackColor = Color.White.copy(alpha = 0.3f),
             )
             Text(
-                if (done == 4) "Your profile is complete. You can be matched with urgent requests."
-                else "$done of 4 details filled in. Finish your profile to be matched with urgent requests.",
+                if (done == 4) stringResource(R.string.g2_profile_complete)
+                else stringResource(R.string.g2_profile_progress, done),
                 color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -300,7 +283,7 @@ private fun ProfileHero(name: String, state: ProfileUiState) {
 private fun SaveBar(saving: Boolean, onSave: () -> Unit) {
     Surface(color = Color.White, shadowElevation = 12.dp) {
         Box(Modifier.navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
-            PrimaryButton("Save changes", onSave, loading = saving)
+            PrimaryButton(stringResource(R.string.g2_save_changes), onSave, loading = saving)
         }
     }
 }

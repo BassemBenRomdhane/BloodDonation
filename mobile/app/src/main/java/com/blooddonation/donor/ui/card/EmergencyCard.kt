@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -97,12 +98,12 @@ fun EmergencyCardDialog(session: Session, onDismiss: () -> Unit) {
             ) {
                 Image(
                     painter = painterResource(R.drawable.logo_full),
-                    contentDescription = "Don du Sang Tunisie",
+                    contentDescription = stringResource(R.string.app_name),
                     modifier = Modifier.height(100.dp),
                     contentScale = ContentScale.Fit,
                 )
                 Text(
-                    "EMERGENCY BLOOD CARD", color = Crimson, fontWeight = FontWeight.ExtraBold,
+                    stringResource(R.string.g1_card_title), color = Crimson, fontWeight = FontWeight.ExtraBold,
                     style = MaterialTheme.typography.titleMedium, letterSpacing = 2.sp,
                 )
                 Box(
@@ -115,14 +116,14 @@ fun EmergencyCardDialog(session: Session, onDismiss: () -> Unit) {
                     card.name, style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                 )
-                if (card.phone.isNotBlank()) InfoRow("Phone", card.phone)
-                if (card.bloodGroup == null) Banner("Your blood group is not set yet. Add it in the Profile tab.")
+                if (card.phone.isNotBlank()) InfoRow(stringResource(R.string.g1_card_phone), card.phone)
+                if (card.bloodGroup == null) Banner(stringResource(R.string.g1_card_no_group))
                 Spacer(Modifier.weight(1f))
                 Text(
-                    if (state.offline) "Offline copy of your last saved details." else "Show this card to medical staff.",
+                    stringResource(if (state.offline) R.string.g1_card_offline else R.string.g1_card_show),
                     color = Muted, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
                 )
-                PrimaryButton("Close", onDismiss)
+                PrimaryButton(stringResource(R.string.action_close), onDismiss)
             }
         }
     }

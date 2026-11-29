@@ -3,6 +3,7 @@ package com.blooddonation.donor.ui.requests
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,12 +17,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.blooddonation.donor.R
 import com.blooddonation.donor.data.local.LocalStore
 import com.blooddonation.donor.data.model.BloodGroup
 import com.blooddonation.donor.data.model.BloodRequest
@@ -31,8 +34,10 @@ import com.blooddonation.donor.data.repository.AuthRepository
 import com.blooddonation.donor.data.repository.RequestsRepository
 import com.blooddonation.donor.ui.components.*
 import com.blooddonation.donor.ui.navigation.ROUTE_PROFILE
+import com.blooddonation.donor.RequestDetailActivity
 import com.blooddonation.donor.ui.theme.*
 import com.blooddonation.donor.ui.toUserMessage
+import com.blooddonation.donor.util.AppStrings
 import com.blooddonation.donor.util.RequestRules
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -172,6 +177,9 @@ fun RequestsRoute(vm: RequestsViewModel, onNavigate: (String) -> Unit) {
         onDispose { vm.onClosed() }
     }
 
+    val noPhoneApp = stringResource(R.string.request_no_phone_app)
+    val noMapsApp = stringResource(R.string.request_no_maps_app)
+
     fun startOrWarn(intent: Intent, failure: String) {
         runCatching { context.startActivity(intent) }
             .onFailure { scope.launch { snackbar.showSnackbar(failure) } }
@@ -191,11 +199,11 @@ fun RequestsRoute(vm: RequestsViewModel, onNavigate: (String) -> Unit) {
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Blood requests", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+                        Text(stringResource(R.string.g3_title_requests), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
                         Text(subtitle(state), style = MaterialTheme.typography.bodySmall, color = Muted)
                     }
                     TextButton(onClick = vm::refresh, enabled = !state.refreshing) {
-                        Text(if (state.refreshing) "Updating…" else "Refresh", color = Crimson, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(if (state.refreshing) R.string.action_updating else R.string.action_refresh), color = Crimson, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 if (state.loaded) Filters(state, vm)
@@ -211,7 +219,7 @@ fun RequestsRoute(vm: RequestsViewModel, onNavigate: (String) -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
                     ) {
                         Banner(state.error.orEmpty())
-                        PrimaryButton("Retry", vm::refresh)
+                        PrimaryButton(stringResource(R.string.g3_action_retry), vm::refresh)
                     }
                     else -> LazyColumn(
                         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 20.dp),
@@ -225,15 +233,16 @@ fun RequestsRoute(vm: RequestsViewModel, onNavigate: (String) -> Unit) {
                         items(visible, key = { it.id }) { request ->
                             RequestCard(
                                 request = request,
+                                onOpen = { context.startActivity(RequestDetailActivity.intent(context, request)) },
                                 isNew = request.compatible && request.id > state.highlightAfterId,
                                 onCall = { phone ->
                                     val number = phone.filter { it.isDigit() || it == '+' }
-                                    startOrWarn(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")), "No phone app found.")
+                                    startOrWarn(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")), noPhoneApp)
                                 },
                                 onDirections = {
                                     val label = Uri.encode(request.hospitalName)
                                     val geo = "geo:0,0?q=${request.hospitalLatitude},${request.hospitalLongitude}($label)"
-                                    startOrWarn(Intent(Intent.ACTION_VIEW, Uri.parse(geo)), "No maps app found.")
+                                    startOrWarn(Intent(Intent.ACTION_VIEW, Uri.parse(geo)), noMapsApp)
                                 },
                             )
                         }
@@ -244,11 +253,12 @@ fun RequestsRoute(vm: RequestsViewModel, onNavigate: (String) -> Unit) {
     }
 }
 
+@Composable
 private fun subtitle(state: RequestsUiState): String = when {
-    !state.loaded -> "Checking for requests…"
-    state.donorBloodGroup == null -> "Open requests from verified hospitals."
-    state.onlyMine -> "Requests that your blood group (${state.donorBloodGroup.label}) can help with."
-    else -> "All open requests. The ones your blood group cannot serve are marked."
+    !state.loaded -> stringResource(R.string.g3_subtitle_loading)
+    state.donorBloodGroup == null -> stringResource(R.string.g3_subtitle_open)
+    state.onlyMine -> stringResource(R.string.g3_subtitle_mine, state.donorBloodGroup.label)
+    else -> stringResource(R.string.g3_subtitle_all)
 }
 
 @Composable
@@ -256,16 +266,16 @@ private fun Filters(state: RequestsUiState, vm: RequestsViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (state.donorBloodGroup != null) {
-                Chip("For my blood group", state.onlyMine) { vm.setOnlyMine(true) }
-                Chip("All groups", !state.onlyMine) { vm.setOnlyMine(false) }
+                Chip(stringResource(R.string.g3_filter_my_group), state.onlyMine) { vm.setOnlyMine(true) }
+                Chip(stringResource(R.string.g3_filter_all_groups), !state.onlyMine) { vm.setOnlyMine(false) }
             }
-            Chip("Most urgent", !state.nearestFirst) { vm.setNearestFirst(false) }
-            if (state.locationKnown) Chip("Nearest", state.nearestFirst) { vm.setNearestFirst(true) }
+            Chip(stringResource(R.string.g3_filter_urgent), !state.nearestFirst) { vm.setNearestFirst(false) }
+            if (state.locationKnown) Chip(stringResource(R.string.g3_filter_nearest), state.nearestFirst) { vm.setNearestFirst(true) }
         }
         if (state.locationKnown) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("Any distance", state.radiusKm == null) { vm.setRadius(null) }
-                RequestRules.RADII_KM.forEach { km -> Chip("$km km", state.radiusKm == km) { vm.setRadius(km) } }
+                Chip(stringResource(R.string.g3_filter_any_distance), state.radiusKm == null) { vm.setRadius(null) }
+                RequestRules.RADII_KM.forEach { km -> Chip(stringResource(R.string.g3_filter_radius, km), state.radiusKm == km) { vm.setRadius(km) } }
             }
         }
     }
@@ -289,13 +299,13 @@ private fun ProfileHint(state: RequestsUiState, onOpenProfile: () -> Unit) {
     FormCard {
         val text = when {
             state.donorBloodGroup == null && !state.locationKnown ->
-                "Add your blood group and location in your profile to see the requests you can help with and how far they are."
+                stringResource(R.string.g3_hint_both)
             state.donorBloodGroup == null ->
-                "Add your blood group in your profile to see only the requests you can help with."
-            else -> "Add your location in your profile to see how far each hospital is."
+                stringResource(R.string.g3_hint_group)
+            else -> stringResource(R.string.g3_hint_location)
         }
         Text(text, style = MaterialTheme.typography.bodyMedium)
-        SecondaryButton("Open my profile", onOpenProfile)
+        SecondaryButton(stringResource(R.string.g3_open_profile), onOpenProfile)
     }
 }
 
@@ -303,23 +313,24 @@ private fun ProfileHint(state: RequestsUiState, onOpenProfile: () -> Unit) {
 private fun EmptyState(state: RequestsUiState) {
     FormCard {
         val text = when {
-            state.items.isEmpty() -> "There is no open blood request right now. New ones will appear here."
-            state.radiusKm != null -> "No request within ${state.radiusKm} km. Try a larger distance."
-            else -> "No open request matches your blood group right now. Choose \"All groups\" to see the others."
+            state.items.isEmpty() -> stringResource(R.string.g3_empty_none)
+            state.radiusKm != null -> stringResource(R.string.g3_empty_radius, state.radiusKm)
+            else -> stringResource(R.string.g3_empty_group)
         }
-        SectionTitle("Nothing to show", text)
+        SectionTitle(stringResource(R.string.g3_empty_title), text)
     }
 }
 
 @Composable
 private fun RequestCard(
     request: BloodRequest,
+    onOpen: () -> Unit,
     isNew: Boolean,
     onCall: (String) -> Unit,
     onDirections: () -> Unit,
 ) {
     val critical = request.urgency == Urgency.CRITICAL
-    FormCard {
+    FormCard(Modifier.clickable(onClickLabel = stringResource(R.string.g3_open_details), onClick = onOpen)) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
             Box(
                 Modifier.size(56.dp).clip(CircleShape).background(if (critical) Crimson else Blush),
@@ -333,11 +344,11 @@ private fun RequestCard(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     when (request.urgency) {
-                        Urgency.CRITICAL -> Tag("CRITICAL", Crimson, Color.White)
-                        Urgency.URGENT -> Tag("URGENT", ErrorBg, DarkCrimson)
-                        Urgency.NORMAL -> Tag("NORMAL", Border, Muted)
+                        Urgency.CRITICAL -> Tag(stringResource(R.string.g3_tag_critical), Crimson, Color.White)
+                        Urgency.URGENT -> Tag(stringResource(R.string.g3_tag_urgent), ErrorBg, DarkCrimson)
+                        Urgency.NORMAL -> Tag(stringResource(R.string.g3_tag_normal), Border, Muted)
                     }
-                    if (isNew) Tag("NEW", SuccessBg, SuccessFg)
+                    if (isNew) Tag(stringResource(R.string.g3_tag_new), SuccessBg, SuccessFg)
                 }
                 Text(request.hospitalName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 if (request.hospitalAddress.isNotBlank()) {
@@ -346,25 +357,25 @@ private fun RequestCard(
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Box(Modifier.weight(1f)) { InfoRow("Units needed", request.unitsNeeded.toString()) }
-            Box(Modifier.weight(1f)) { InfoRow("Needed by", RequestRules.dueText(request.neededBy)) }
-            RequestRules.formatDistance(request.distanceKm)?.let { distance ->
-                Box(Modifier.weight(1f)) { InfoRow("Distance", distance) }
+            Box(Modifier.weight(1f)) { InfoRow(stringResource(R.string.request_units), request.unitsNeeded.toString()) }
+            Box(Modifier.weight(1f)) { InfoRow(stringResource(R.string.request_needed_by), RequestRules.dueLabel(request.neededBy)) }
+            RequestRules.distanceLabel(request.distanceKm)?.let { distance ->
+                Box(Modifier.weight(1f)) { InfoRow(stringResource(R.string.request_distance), distance) }
             }
         }
         request.notes?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         if (!request.compatible) {
-            Text("Your blood group cannot serve this request.", style = MaterialTheme.typography.bodySmall, color = Muted)
+            Text(stringResource(R.string.g3_incompatible), style = MaterialTheme.typography.bodySmall, color = Muted)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            request.hospitalPhone?.let { phone -> SecondaryButton("Call", { onCall(phone) }, Modifier.weight(1f)) }
-            SecondaryButton("Directions", onDirections, Modifier.weight(1f))
+            request.hospitalPhone?.let { phone -> SecondaryButton(stringResource(R.string.action_call), { onCall(phone) }, Modifier.weight(1f)) }
+            SecondaryButton(stringResource(R.string.g3_directions), onDirections, Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun Tag(text: String, container: Color, content: Color) {
+internal fun Tag(text: String, container: Color, content: Color) {
     Surface(color = container, shape = CircleShape) {
         Text(
             text, color = content, fontWeight = FontWeight.Bold,

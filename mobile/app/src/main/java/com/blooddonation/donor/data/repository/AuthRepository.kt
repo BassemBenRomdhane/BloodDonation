@@ -1,5 +1,7 @@
 package com.blooddonation.donor.data.repository
 
+import com.blooddonation.donor.util.AppStrings
+import com.blooddonation.donor.R
 import com.blooddonation.donor.data.local.SessionStore
 import com.blooddonation.donor.data.model.*
 import com.blooddonation.donor.data.remote.DonApi
@@ -35,7 +37,7 @@ class RemoteAuthRepository(
         }
         val body = res.getOrElse { return Result.failure(it) } ?: return Result.failure(DonError.Server(null))
         if (body.role != Role.DONOR) return Result.failure(DonError.NotADonor)
-        val session = Session(body.token, body.role, body.fullName, email.trim().lowercase())
+        val session = Session(body.token, body.role, body.fullName, email.trim().lowercase(), body.refreshToken.orEmpty())
         store.save(session)
         return Result.success(session)
     }
@@ -58,7 +60,7 @@ class FakeAuthRepository(
         fullName: String, email: String, phone: String, password: String, consent: Boolean,
     ): Result<Unit> {
         delay(500)
-        if (!consent) return Result.failure(DonError.Validation("Consent is required"))
+        if (!consent) return Result.failure(DonError.Validation(AppStrings.get(R.string.g4_err_consent_required)))
         if (db.accounts.any { it.email.equals(email.trim(), ignoreCase = true) }) {
             return Result.failure(DonError.EmailAlreadyUsed)
         }

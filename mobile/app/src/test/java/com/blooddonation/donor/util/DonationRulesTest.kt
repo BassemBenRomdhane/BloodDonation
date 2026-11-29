@@ -40,4 +40,10 @@ class DonationRulesTest {
         assertEquals(2, Badges.nextTarget(1))
         assertNull(Badges.nextTarget(25))
     }
+
+    @Test fun waitingPeriodFollowsTheGender() {
+        assertEquals(56, DonationRules.waitingDaysFor(com.blooddonation.donor.data.model.Gender.MALE))
+        assertEquals(84, DonationRules.waitingDaysFor(com.blooddonation.donor.data.model.Gender.FEMALE))
+        assertEquals(84, DonationRules.waitingDaysFor(null))
+    }
 }

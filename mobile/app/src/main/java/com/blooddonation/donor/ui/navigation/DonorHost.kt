@@ -1,5 +1,6 @@
 package com.blooddonation.donor.ui.navigation
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -20,7 +21,21 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import kotlinx.coroutines.launch
+import com.blooddonation.donor.ui.components.LocalTopBarMenu
+import com.blooddonation.donor.ui.components.MenuAction
+import com.blooddonation.donor.ui.components.LanguageDialog
+import com.blooddonation.donor.ui.history.DonationHistoryRoute
+import com.blooddonation.donor.R
+import com.blooddonation.donor.util.AppLanguage
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,6 +50,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -62,6 +79,7 @@ const val ROUTE_HOME = "home"
 const val ROUTE_REQUESTS = "requests"
 const val ROUTE_DONATIONS = "donations"
 const val ROUTE_LEARN = "learn"
+const val ROUTE_HISTORY = "history"
 const val ROUTE_PROFILE = "profile"
 const val ROUTE_SETTINGS = "settings"
 
@@ -80,19 +98,32 @@ data class NavTab(
 )
 
 @Composable
-fun BottomNavHost(tabs: List<NavTab>) {
+fun BottomNavHost(
+    tabs: List<NavTab>,
+    /** Screens that are not tabs (detail screens that receive arguments). */
+    extraRoutes: NavGraphBuilder.(NavHostController) -> Unit = {},
+    /** Entries of the three-dots menu; receives the same navigation function as the tabs. */
+    menu: (go: (String) -> Unit) -> List<MenuAction> = { emptyList() },
+) {
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val destination = backStack?.destination
 
+    val tabRoutes = tabs.map { it.route }.toSet()
     val go: (String) -> Unit = { route ->
-        nav.navigate(route) {
-            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
+        if (route in tabRoutes) {
+            nav.navigate(route) {
+                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        } else {
+            // Not a tab (a detail screen): simply stack it, the back button returns to the list.
+            nav.navigate(route) { launchSingleTop = true }
         }
     }
 
+    CompositionLocalProvider(LocalTopBarMenu provides menu(go)) {
     Scaffold(
         // Each screen draws its own top bar and handles the status-bar inset itself.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -134,7 +165,9 @@ fun BottomNavHost(tabs: List<NavTab>) {
             tabs.forEach { tab ->
                 composable(tab.route) { tab.content(go) }
             }
+            extraRoutes(nav)
         }
+    }
     }
 }
 
@@ -195,17 +228,69 @@ fun DonorHost(session: Session) {
         }
     }
 
+    // Overflow menu (three dots) shared by the top bar of every screen.
+    val scope = rememberCoroutineScope()
+    var confirmLogout by remember { mutableStateOf(false) }
+    var showLanguage by remember { mutableStateOf(false) }
+    val language by container.localStore.language.collectAsStateWithLifecycle(initialValue = AppLanguage.SYSTEM)
+    // LocalContext is wrapped by ProvideAppLanguage, so it always carries the language chosen in the app
+    val uiContext = LocalContext.current
+
     BottomNavHost(
-        listOf(
-            NavTab(ROUTE_HOME, "Home", Icons.Default.Home) { go -> HomeRoute(session, requestsVm, onNavigate = go) },
-            NavTab(ROUTE_REQUESTS, "Requests", Icons.Default.Notifications, badge = requestsVm.badge) { go ->
+        menu = { go ->
+            listOf(
+                MenuAction(uiContext.getString(R.string.menu_history)) { go(ROUTE_HISTORY) },
+                MenuAction(uiContext.getString(R.string.menu_learn)) { go(ROUTE_LEARN) },
+                MenuAction(uiContext.getString(R.string.nav_settings)) { go(ROUTE_SETTINGS) },
+                MenuAction(uiContext.getString(R.string.menu_language)) { showLanguage = true },
+                MenuAction(uiContext.getString(R.string.menu_logout)) { confirmLogout = true },
+            )
+        },
+        extraRoutes = { _ ->
+            composable(ROUTE_HISTORY) { DonationHistoryRoute(session) }
+        },
+        tabs = listOf(
+            NavTab(ROUTE_HOME, stringResource(R.string.nav_home), Icons.Default.Home) { go -> HomeRoute(session, requestsVm, onNavigate = go) },
+            NavTab(ROUTE_REQUESTS, stringResource(R.string.nav_requests), Icons.Default.Notifications, badge = requestsVm.badge) { go ->
                 RequestsRoute(requestsVm, onNavigate = go)
             },
-            NavTab(ROUTE_DONATIONS, "Donations", Icons.Default.Favorite) { _ -> DonationsRoute(session) },
-            NavTab(ROUTE_PROFILE, "Profile", Icons.Default.Person) { _ -> ProfileRoute(session) },
-            NavTab(ROUTE_SETTINGS, "Settings", Icons.Default.Settings) { _ -> SettingsRoute(allowDelete = true) },
-            NavTab(ROUTE_LEARN, "Learn", Icons.Default.Info, showInBar = false) { _ -> LearnRoute() },
+            NavTab(ROUTE_DONATIONS, stringResource(R.string.nav_donations), Icons.Default.Favorite) { _ -> DonationsRoute(session) },
+            NavTab(ROUTE_PROFILE, stringResource(R.string.nav_profile), Icons.Default.Person) { _ -> ProfileRoute(session) },
+            NavTab(ROUTE_SETTINGS, stringResource(R.string.nav_settings), Icons.Default.Settings) { _ -> SettingsRoute(allowDelete = true) },
+            NavTab(ROUTE_LEARN, stringResource(R.string.menu_learn), Icons.Default.Info, showInBar = false) { _ -> LearnRoute() },
         )
     )
     OfferPrompt(offersVm)
+
+    if (showLanguage) {
+        LanguageDialog(
+            current = language,
+            onSelect = { chosen ->
+                showLanguage = false
+                if (chosen != language) {
+                    scope.launch {
+                        container.localStore.setLanguage(chosen)
+                        // No recreate needed: ProvideAppLanguage (MainActivity) re-renders every screen
+                        // and the text direction as soon as the stored language changes.
+                    }
+                }
+            },
+            onDismiss = { showLanguage = false },
+        )
+    }
+
+    if (confirmLogout) {
+        AlertDialog(
+            onDismissRequest = { confirmLogout = false },
+            title = { Text(stringResource(R.string.g4_logout_title)) },
+            text = { Text(stringResource(R.string.g4_logout_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmLogout = false
+                    scope.launch { container.authRepository.logout() }
+                }) { Text(stringResource(R.string.menu_logout), color = Crimson) }
+            },
+            dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text(stringResource(R.string.g4_cancel), color = Muted) } },
+        )
+    }
 }

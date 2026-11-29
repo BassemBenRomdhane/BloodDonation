@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="g5_share">Share this request</string>
+    <string name="g5_no_share_app">No app available to share</string>
+    <string name="g5_share_text">%1$s needs %3$d unit(s) of blood %2$s (needed %4$s). Can you help? Don du Sang</string>
+</resources>

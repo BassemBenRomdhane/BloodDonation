@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="g1_retry">Retry</string>
+    <string name="g1_cancel">Cancel</string>
+    <string name="g1_home_available_title">Available to donate</string>
+    <string name="g1_home_available_resting">Turned off automatically after your donation.</string>
+    <string name="g1_home_available_on">You can be matched with urgent requests.</string>
+    <string name="g1_home_available_off">You won\'t be contacted until you turn this on.</string>
+    <string name="g1_home_resting_message">Thank you for your donation of %1$s! You can donate again on %2$s (%3$s). The waiting period is %4$d weeks.</string>
+    <string name="g1_home_incomplete_title">Complete your profile</string>
+    <string name="g1_home_incomplete_text">Add your blood group, date of birth, gender and location so you can be matched with urgent requests.</string>
+    <string name="g1_home_incomplete_button">Complete profile</string>
+    <string name="g1_home_req_title_default">Blood requests</string>
+    <string name="g1_home_btn_new_requests">See new requests</string>
+    <string name="g1_home_btn_all_requests">See blood requests</string>
+    <string name="g1_home_req_sub_error">Couldn\'t check for requests. Open the list to try again.</string>
+    <string name="g1_home_req_sub_loading">Checking for requests…</string>
+    <string name="g1_home_req_sub_no_group">Add your blood group in your profile to see the requests you can help with.</string>
+    <string name="g1_home_req_sub_none">No open request matches your blood group right now.</string>
+    <string name="g1_home_before_title">Before you donate</string>
+    <string name="g1_home_tip1">One donation can help save up to 3 lives.</string>
+    <string name="g1_home_tip2">Eat a light meal and drink water beforehand.</string>
+    <string name="g1_home_tip3">Bring an ID and get a good night\'s sleep.</string>
+    <string name="g1_home_before_note">Eligibility rules are decided by the blood donation centre. Follow the advice of its staff.</string>
+    <string name="g1_home_card_title">Emergency blood card</string>
+    <string name="g1_home_card_text">Your blood group and phone on one screen, ready to show to medical staff. A copy is kept on your phone after the first load.</string>
+    <string name="g1_home_card_button">Show my card</string>
+    <string name="g1_home_learn">Learn about blood donation</string>
+    <string name="g1_home_hello">Hello, %1$s</string>
+    <string name="g1_home_add_group">Add your blood group to get started</string>
+    <string name="g1_home_group">Blood group %1$s</string>
+    <string name="g1_home_status_incomplete">Profile incomplete</string>
+    <string name="g1_home_status_resting">Resting until %1$s</string>
+    <string name="g1_home_status_available">Available to donate</string>
+    <string name="g1_home_status_unavailable">Not available</string>
+    <string name="g1_don_title">My donations</string>
+    <string name="g1_don_help_none">Each donation can help up to 3 people.</string>
+    <string name="g1_don_help_people">Up to %1$d people helped. Thank you!</string>
+    <string name="g1_don_next_title">Next donation</string>
+    <string name="g1_don_next_none">After your first donation is confirmed by a hospital, the date you can donate again appears here.</string>
+    <string name="g1_don_can_now">You can donate again now.</string>
+    <string name="g1_don_can_on">You can donate again on</string>
+    <string name="g1_don_wait_unknown">Waiting period: %1$d weeks. Add your gender in your profile for the exact rule.</string>
+    <string name="g1_don_wait_men">Waiting period: %1$d weeks (men). The blood donation centre has the final say.</string>
+    <string name="g1_don_wait_women">Waiting period: %1$d weeks (women). The blood donation centre has the final say.</string>
+    <string name="g1_don_reminder_title">Reminder</string>
+    <string name="g1_don_reminder_label">Remind me when I can donate again</string>
+    <string name="g1_don_reminder_hint">A notification at 9:00 on the day your waiting period ends.</string>
+    <string name="g1_don_notif_blocked">Notifications are blocked for this app. Allow them in your phone settings.</string>
+    <string name="g1_don_badges_title">Badges</string>
+    <string name="g1_don_badges_count">%1$d of %2$d earned</string>
+    <string name="g1_don_badge_earned">Earned</string>
+    <string name="g1_don_badge_locked">Locked</string>
+    <string name="g1_don_history_title">History</string>
+    <string name="g1_don_search">Search by hospital</string>
+    <string name="g1_don_newest">Newest first</string>
+    <string name="g1_don_oldest">Oldest first</string>
+    <string name="g1_don_empty">No donation yet. Your donations appear here once a hospital confirms them.</string>
+    <string name="g1_don_no_match">No donation matches \"%1$s\".</string>
+    <string name="g1_badge_first_title">First drop</string>
+    <string name="g1_badge_first_desc">Give blood for the first time</string>
+    <string name="g1_badge_regular_title">Regular</string>
+    <string name="g1_badge_regular_desc">Reach 3 donations</string>
+    <string name="g1_badge_committed_title">Committed</string>
+    <string name="g1_badge_committed_desc">Reach 5 donations</string>
+    <string name="g1_badge_hero_title">Hero</string>
+    <string name="g1_badge_hero_desc">Reach 10 donations</string>
+    <string name="g1_badge_legend_title">Legend</string>
+    <string name="g1_badge_legend_desc">Reach 25 donations</string>
+    <string name="g1_val_select_date">Select the donation date</string>
+    <string name="g1_val_future">The date cannot be in the future</string>
+    <string name="g1_val_duplicate">A donation is already logged on this date</string>
+    <string name="g1_card_title">EMERGENCY BLOOD CARD</string>
+    <string name="g1_card_phone">Phone</string>
+    <string name="g1_card_no_group">Your blood group is not set yet. Add it in the Profile tab.</string>
+    <string name="g1_card_offline">Offline copy of your last saved details.</string>
+    <string name="g1_card_show">Show this card to medical staff.</string>
+    <string name="g1_lock_prompt_title">Unlock Don du Sang</string>
+    <string name="g1_lock_prompt_sub">Use your fingerprint or screen lock</string>
+    <string name="g1_lock_title">App locked</string>
+    <string name="g1_lock_text">Unlock with your fingerprint or screen lock.</string>
+    <string name="g1_lock_unlock">Unlock</string>
+    <string name="g1_rem_channel">Donation reminders</string>
+    <string name="g1_rem_title">You can donate blood again</string>
+    <string name="g1_rem_text">Your waiting period is over. Thank you for being a donor!</string>
+    <plurals name="g1_home_req_title_new">
+        <item quantity="one">%d new request for you</item>
+        <item quantity="other">%d new requests for you</item>
+    </plurals>
+    <plurals name="g1_home_req_sub_open">
+        <item quantity="one">%d open request your blood group can help with.</item>
+        <item quantity="other">%d open requests your blood group can help with.</item>
+    </plurals>
+    <plurals name="g1_in_days">
+        <item quantity="one">in %d day</item>
+        <item quantity="other">in %d days</item>
+    </plurals>
+    <plurals name="g1_don_confirmed">
+        <item quantity="one">donation confirmed</item>
+        <item quantity="other">donations confirmed</item>
+    </plurals>
+    <plurals name="g1_don_next_badge">
+        <item quantity="one">%d more donation for your next badge</item>
+        <item quantity="other">%d more donations for your next badge</item>
+    </plurals>
+    <plurals name="g1_don_in_days">
+        <item quantity="one">In %d day</item>
+        <item quantity="other">In %d days</item>
+    </plurals>
+    <plurals name="g1_don_badge_needs">
+        <item quantity="one">%d donation</item>
+        <item quantity="other">%d donations</item>
+    </plurals>
+    <plurals name="g1_don_count">
+        <item quantity="one">%d donation</item>
+        <item quantity="other">%d donations</item>
+    </plurals>
+</resources>

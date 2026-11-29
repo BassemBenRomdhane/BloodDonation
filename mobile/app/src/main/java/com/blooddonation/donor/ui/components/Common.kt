@@ -1,5 +1,6 @@
 package com.blooddonation.donor.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -11,7 +12,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -42,10 +45,18 @@ import java.time.format.DateTimeFormatter
 
 private val FieldShape = RoundedCornerShape(14.dp)
 
-/** White top bar with the emblem; used once the donor is logged in. */
+/** One entry of the overflow menu (the three dots) shown in the top bar. */
+data class MenuAction(val label: String, val onClick: () -> Unit)
+
+/** The screens that host the top bar provide the menu entries here, so every screen shares the same menu. */
+val LocalTopBarMenu = compositionLocalOf<List<MenuAction>> { emptyList() }
+
+/** White top bar with the emblem; used once the donor is logged in. Shows the overflow menu when entries are provided. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BrandTopBar(onLogout: (() -> Unit)? = null) {
+fun BrandTopBar() {
+    val menu = LocalTopBarMenu.current
+    var open by remember { mutableStateOf(false) }
     Column {
         TopAppBar(
             title = {
@@ -57,12 +68,42 @@ fun BrandTopBar(onLogout: (() -> Unit)? = null) {
                         contentScale = ContentScale.Fit,
                     )
                     Spacer(Modifier.width(10.dp))
-                    Text("Don du Sang", fontWeight = FontWeight.ExtraBold, color = Crimson)
+                    Text(stringResource(R.string.app_name), fontWeight = FontWeight.ExtraBold, color = Crimson)
                 }
             },
             actions = {
-                if (onLogout != null) {
-                    TextButton(onClick = onLogout) { Text("Log out", color = Crimson, fontWeight = FontWeight.SemiBold) }
+                if (menu.isNotEmpty()) {
+                    Box {
+                        IconButton(onClick = { open = true }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.menu_more), tint = Crimson)
+                        }
+                        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Color.White) {
+                            menu.forEach { action ->
+                                DropdownMenuItem(
+                                    text = { Text(action.label) },
+                                    onClick = { open = false; action.onClick() },
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White),
+        )
+        HorizontalDivider(color = Border)
+    }
+}
+
+/** Top bar of a detail screen: title and a back arrow. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BackTopBar(title: String, onBack: () -> Unit) {
+    Column {
+        TopAppBar(
+            title = { Text(title, fontWeight = FontWeight.ExtraBold, color = Crimson) },
+            navigationIcon = {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = Crimson)
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White),
@@ -87,7 +128,7 @@ fun AuthScaffold(logoHeight: Dp = 150.dp, content: @Composable ColumnScope.() ->
         ) {
             Image(
                 painter = painterResource(R.drawable.logo_full),
-                contentDescription = "Don du Sang Tunisie",
+                contentDescription = stringResource(R.string.g4_logo_desc),
                 modifier = Modifier.height(logoHeight),
                 contentScale = ContentScale.Fit,
             )
@@ -219,7 +260,7 @@ fun AppTextField(
         leadingIcon = if (leadingIcon != null) { { Icon(leadingIcon, contentDescription = null) } } else null,
         visualTransformation = if (isPassword && !visible) PasswordVisualTransformation() else VisualTransformation.None,
         trailingIcon = if (isPassword) {
-            { TextButton(onClick = { visible = !visible }) { Text(if (visible) "Hide" else "Show", color = Crimson) } }
+            { TextButton(onClick = { visible = !visible }) { Text(stringResource(if (visible) R.string.g4_hide else R.string.g4_show), color = Crimson) } }
         } else null,
         keyboardOptions = KeyboardOptions(
             keyboardType = if (isPassword) KeyboardType.Password else keyboardType,
@@ -256,7 +297,7 @@ fun <T> DropdownField(
             shape = FieldShape,
             modifier = Modifier.fillMaxWidth(),
         )
-        Box(Modifier.matchParentSize().clickable(onClickLabel = "Choose $label") { expanded = true })
+        Box(Modifier.matchParentSize().clickable(onClickLabel = stringResource(R.string.g4_choose, label)) { expanded = true })
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
                 DropdownMenuItem(
@@ -279,8 +320,8 @@ fun BirthDateField(value: LocalDate?, onChange: (LocalDate) -> Unit, error: Stri
             value = value?.format(formatter).orEmpty(),
             onValueChange = {},
             readOnly = true,
-            label = { Text("Date of birth") },
-            placeholder = { Text("dd/mm/yyyy") },
+            label = { Text(stringResource(R.string.g4_birth_label)) },
+            placeholder = { Text(stringResource(R.string.g4_date_placeholder)) },
             isError = error != null,
             supportingText = if (error != null) { { Text(error) } } else null,
             trailingIcon = { Icon(Icons.Default.DateRange, contentDescription = null) },
@@ -288,7 +329,7 @@ fun BirthDateField(value: LocalDate?, onChange: (LocalDate) -> Unit, error: Stri
             shape = FieldShape,
             modifier = Modifier.fillMaxWidth(),
         )
-        Box(Modifier.matchParentSize().clickable(onClickLabel = "Choose date of birth") { showPicker = true })
+        Box(Modifier.matchParentSize().clickable(onClickLabel = stringResource(R.string.g4_choose_birth)) { showPicker = true })
     }
 
     if (showPicker) {
@@ -307,9 +348,9 @@ fun BirthDateField(value: LocalDate?, onChange: (LocalDate) -> Unit, error: Stri
                         onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())
                     }
                     showPicker = false
-                }) { Text("OK", color = Crimson) }
+                }) { Text(stringResource(R.string.g4_ok), color = Crimson) }
             },
-            dismissButton = { TextButton(onClick = { showPicker = false }) { Text("Cancel", color = Muted) } },
+            dismissButton = { TextButton(onClick = { showPicker = false }) { Text(stringResource(R.string.g4_cancel), color = Muted) } },
         ) { DatePicker(state = state) }
     }
 }
@@ -368,7 +409,7 @@ fun DateField(
             onValueChange = {},
             readOnly = true,
             label = { Text(label) },
-            placeholder = { Text("dd/mm/yyyy") },
+            placeholder = { Text(stringResource(R.string.g4_date_placeholder)) },
             isError = error != null,
             supportingText = if (error != null) { { Text(error) } } else null,
             trailingIcon = { Icon(Icons.Default.DateRange, contentDescription = null) },
@@ -376,7 +417,7 @@ fun DateField(
             shape = FieldShape,
             modifier = Modifier.fillMaxWidth(),
         )
-        Box(Modifier.matchParentSize().clickable(onClickLabel = "Choose $label") { showPicker = true })
+        Box(Modifier.matchParentSize().clickable(onClickLabel = stringResource(R.string.g4_choose, label)) { showPicker = true })
     }
 
     if (showPicker) {
@@ -395,9 +436,9 @@ fun DateField(
                         onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())
                     }
                     showPicker = false
-                }) { Text("OK", color = Crimson) }
+                }) { Text(stringResource(R.string.g4_ok), color = Crimson) }
             },
-            dismissButton = { TextButton(onClick = { showPicker = false }) { Text("Cancel", color = Muted) } },
+            dismissButton = { TextButton(onClick = { showPicker = false }) { Text(stringResource(R.string.g4_cancel), color = Muted) } },
         ) { DatePicker(state = state) }
     }
 }

@@ -9,6 +9,8 @@ import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import com.blooddonation.donor.R
+import com.blooddonation.donor.util.AppStrings
 
 object BiometricHelper {
     // From Android 11 the screen-lock PIN/pattern is accepted as a fallback; before that only biometrics are.
@@ -39,7 +41,7 @@ object BiometricHelper {
             .apply {
                 if (subtitle != null) setSubtitle(subtitle)
                 // A negative button is required without DEVICE_CREDENTIAL and forbidden with it.
-                if (Build.VERSION.SDK_INT < 30) setNegativeButtonText("Cancel")
+                if (Build.VERSION.SDK_INT < 30) setNegativeButtonText(AppStrings.get(R.string.g1_cancel))
             }
             .build()
         prompt.authenticate(info)

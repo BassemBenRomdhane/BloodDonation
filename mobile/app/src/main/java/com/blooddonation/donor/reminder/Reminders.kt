@@ -16,6 +16,7 @@ import androidx.work.WorkManager
 import com.blooddonation.donor.MainActivity
 import com.blooddonation.donor.R
 import com.blooddonation.donor.data.local.LocalStore
+import com.blooddonation.donor.util.AppStrings
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.ZoneId
@@ -53,7 +54,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : Worker(contex
         if (!manager.areNotificationsEnabled()) return Result.success()
 
         ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(ReminderScheduler.CHANNEL_ID, "Donation reminders", NotificationManager.IMPORTANCE_DEFAULT)
+            NotificationChannel(ReminderScheduler.CHANNEL_ID, AppStrings.get(R.string.g1_rem_channel), NotificationManager.IMPORTANCE_DEFAULT)
         )
         val open = PendingIntent.getActivity(
             ctx, 0,
@@ -62,8 +63,8 @@ class ReminderWorker(context: Context, params: WorkerParameters) : Worker(contex
         )
         val notification = NotificationCompat.Builder(ctx, ReminderScheduler.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("You can donate blood again")
-            .setContentText("Your waiting period is over. Thank you for being a donor!")
+            .setContentTitle(AppStrings.get(R.string.g1_rem_title))
+            .setContentText(AppStrings.get(R.string.g1_rem_text))
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
@@ -76,7 +77,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : Worker(contex
 class ReminderCoordinator(private val context: Context, private val store: LocalStore) {
     suspend fun sync(email: String) {
         val enabled = store.reminderEnabled(email).first()
-        val lastIso = store.donations(email).first().firstOrNull()?.date
+        val lastIso = store.lastDonation(email).first()
         val last = lastIso?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         if (!enabled || last == null) {
             ReminderScheduler.cancel(context)

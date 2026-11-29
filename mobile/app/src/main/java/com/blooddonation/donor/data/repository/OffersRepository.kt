@@ -1,8 +1,10 @@
 package com.blooddonation.donor.data.repository
 
+import com.blooddonation.donor.R
 import com.blooddonation.donor.data.model.*
 import com.blooddonation.donor.data.remote.DonApi
 import com.blooddonation.donor.data.remote.apiCall
+import com.blooddonation.donor.util.AppStrings
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
 
@@ -14,7 +16,8 @@ interface OffersRepository {
 }
 
 class RemoteOffersRepository(private val api: DonApi, private val json: Json) : OffersRepository {
-    private val alreadyAnswered = DonError.Server("This request was already answered or is no longer open.")
+    private val alreadyAnswered: DonError.Server
+        get() = DonError.Server(AppStrings.get(R.string.g3_offer_already_answered))
 
     override suspend fun pending(): Result<List<Offer>> =
         apiCall(json) { api.getPendingOffers() }.map { list -> list.orEmpty().map { it.toDomain() } }

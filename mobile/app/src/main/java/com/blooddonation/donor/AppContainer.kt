@@ -12,6 +12,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import com.blooddonation.donor.data.remote.AuthInterceptor
 import com.blooddonation.donor.data.remote.DonApi
+import com.blooddonation.donor.data.remote.TokenAuthenticator
 import com.blooddonation.donor.data.repository.*
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -34,6 +35,7 @@ class AppContainer(context: Context) {
     val requestsRepository: RequestsRepository
 
     val offersRepository: OffersRepository
+    val donationHistoryRepository: DonationHistoryRepository
 
     init {
         if (BuildConfig.USE_FAKE_BACKEND) {
@@ -45,10 +47,18 @@ class AppContainer(context: Context) {
             donorRepository = donor
             requestsRepository = FakeRequestsRepository(donor)
             offersRepository = FakeOffersRepository()
+            donationHistoryRepository = FakeDonationHistoryRepository()
         } else {
             val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+            val converter = json.asConverterFactory("application/json".toMediaType())
+            // Plain client (no token, no authenticator) used only to call /api/auth/refresh, so it can never loop.
+            val bareApi by lazy {
+                Retrofit.Builder().baseUrl(BuildConfig.BASE_URL).client(OkHttpClient())
+                    .addConverterFactory(converter).build().create(DonApi::class.java)
+            }
             val client = OkHttpClient.Builder()
                 .addInterceptor(AuthInterceptor(sessionStore))
+                .authenticator(TokenAuthenticator(sessionStore) { bareApi })
                 // BASIC only: BODY would log passwords and tokens.
                 .addInterceptor(HttpLoggingInterceptor().apply {
                     level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC else HttpLoggingInterceptor.Level.NONE
@@ -57,7 +67,7 @@ class AppContainer(context: Context) {
             val api = Retrofit.Builder()
                 .baseUrl(BuildConfig.BASE_URL)
                 .client(client)
-                .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+                .addConverterFactory(converter)
                 .build()
                 .create(DonApi::class.java)
             authRepository = RemoteAuthRepository(api, sessionStore, json)
@@ -65,6 +75,7 @@ class AppContainer(context: Context) {
             accountRepository = RemoteAccountRepository(api, sessionStore, json)
             requestsRepository = RemoteRequestsRepository(api, json)
             offersRepository = RemoteOffersRepository(api, json)
+            donationHistoryRepository = RemoteDonationHistoryRepository(api, json)
         }
     }
 
@@ -83,6 +94,7 @@ class DonApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        com.blooddonation.donor.util.AppStrings.init(this)
         container = AppContainer(this)
     }
 }
