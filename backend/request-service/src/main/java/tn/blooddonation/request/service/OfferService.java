@@ -150,6 +150,8 @@ public class OfferService {
         RequestOffer o = offers.findById(offerId).orElseThrow(() -> ApiException.notFound("Offer not found."));
         // a donor can only answer their own offers (404 so other ids are not revealed)
         if (!o.getDonorId().equals(donorId)) throw ApiException.notFound("Offer not found.");
+        if (o.getStatus() == OfferStatus.EXPIRED)
+            throw ApiException.conflict("This request was sent to another donor because it was not answered in time.");
         if (o.getStatus() != OfferStatus.PENDING) throw ApiException.conflict("You already answered this request.");
         if (!o.getRequest().isOpen()) throw ApiException.conflict("This request is no longer open.");
         return o;
@@ -161,7 +163,7 @@ public class OfferService {
                 LocalDateTime.now().minusMinutes(timeoutMinutes), RequestStatus.OPEN);
         for (RequestOffer o : stale) {
             o.expire();
-            dispatch(o.getRequest());
+            if (!o.getRequest().isExpired()) dispatch(o.getRequest());
         }
         return stale.size();
     }
