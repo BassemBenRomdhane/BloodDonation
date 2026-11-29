@@ -1,8 +1,11 @@
-// Split layout shared by Login and Register: brand panel on the left, form on the right.
-export default function AuthShell({ children }) {
-  return (
-    <div className="auth">
-      <aside className="auth-brand">
+import { Component } from '@angular/core';
+
+/** Split layout shared by Login and Register: brand panel on the left, form on the right. */
+@Component({
+  selector: 'app-auth-shell', standalone: true,
+  template: `
+    <div class="auth">
+      <aside class="auth-brand">
         <img src="/logo.png" alt="Don du Sang Tunisie" />
         <h2>Every donation counts.</h2>
         <p>Connecting hospitals and donors across Tunisia to answer urgent blood requests faster.</p>
@@ -12,7 +15,7 @@ export default function AuthShell({ children }) {
           <li>Secure, role-based access</li>
         </ul>
       </aside>
-      <section className="auth-form">{children}</section>
-    </div>
-  )
-}
+      <section class="auth-form"><ng-content /></section>
+    </div>`,
+})
+export class AuthShellComponent {}
