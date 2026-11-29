@@ -46,6 +46,9 @@ public class RequestOffer {
 
     public void confirmDonation(LocalDate date) { this.donationConfirmed = true; this.donationDate = date; }
 
+    /** Nobody answered in time: the offer is closed and the request goes to the next donor. */
+    public void expire() { this.status = OfferStatus.EXPIRED; }
+
     public Long getId() { return id; }
     public BloodRequest getRequest() { return request; }
     public Long getDonorId() { return donorId; }

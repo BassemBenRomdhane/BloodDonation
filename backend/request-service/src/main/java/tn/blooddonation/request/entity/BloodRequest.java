@@ -87,6 +87,12 @@ public class BloodRequest {
         this.cancelledByAdmin = true;
         this.cancelledById = adminId;
     }
+ 
+    /** Closes an open request whose date has passed (automatic closing, no administrator involved). */
+    public void expire() {
+        close(RequestStatus.CANCELLED);
+        this.cancelReason = "Expired: the date needed has passed.";
+    }
 
     /** Copies the hospital data onto the request. */
     public void assignHospital(HospitalInternalDto h) {

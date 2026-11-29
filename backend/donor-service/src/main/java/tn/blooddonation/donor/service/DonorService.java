@@ -72,6 +72,6 @@ public class DonorService {
     public void deleteByUser(Long userId) { profiles.deleteByUserId(userId); }
 
     private static DonorProfileInternalDto internal(DonorProfile p) {
-        return new DonorProfileInternalDto(p.getUserId(), p.getBloodGroup(), p.getLatitude(), p.getLongitude(), p.isAvailable());
+                return new DonorProfileInternalDto(p.getUserId(), p.getBloodGroup(), p.getLatitude(), p.getLongitude(), p.isAvailable(), p.getGender());
     }
 }

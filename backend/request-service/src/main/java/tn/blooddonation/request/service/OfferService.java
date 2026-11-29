@@ -25,6 +25,10 @@ import tn.blooddonation.request.dto.OfferResponse;
 import tn.blooddonation.request.entity.BloodRequest;
 import tn.blooddonation.request.entity.RequestOffer;
 import tn.blooddonation.request.repository.RequestOfferRepository;
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import org.springframework.beans.factory.annotation.Value;
+import tn.blooddonation.common.enums.Gender;
 
 /**
  * Sends a blood request to one donor at a time: the closest compatible donor who has not been asked yet.
@@ -35,19 +39,30 @@ public class OfferService {
     private final RequestOfferRepository offers;
     private final DonorClient donorClient;
     private final UserClient userClient;
+    private final int menWaitingDays;
+    private final int womenWaitingDays;
 
-    public OfferService(RequestOfferRepository offers, DonorClient donorClient, UserClient userClient) {
+    public OfferService(RequestOfferRepository offers, DonorClient donorClient, UserClient userClient,
+                        @Value("${app.eligibility.men-days:56}") int menWaitingDays,
+                        @Value("${app.eligibility.women-days:84}") int womenWaitingDays) {
         this.offers = offers; this.donorClient = donorClient; this.userClient = userClient;
+        this.menWaitingDays = menWaitingDays; this.womenWaitingDays = womenWaitingDays;
     }
 
     /** Creates a PENDING offer for the next closest donor; returns null when nobody is left to ask. */
     @Transactional
     public RequestOffer dispatch(BloodRequest r) {
         Set<Long> asked = new HashSet<>(offers.findDonorIdsByRequestId(r.getId()));
-        List<DonorProfileInternalDto> candidates = donorClient.dispatchable().stream()
+        List<DonorProfileInternalDto> matching = donorClient.dispatchable().stream()
                 .filter(p -> !asked.contains(p.userId()))
                 .filter(p -> p.bloodGroup() != null && p.bloodGroup().canGiveTo(r.getBloodGroup()))
                 .filter(p -> p.latitude() != null && p.longitude() != null)
+                .toList();
+        if (matching.isEmpty()) return null;
+
+        Map<Long, LocalDate> lastDonation = lastDonations(matching);
+        List<DonorProfileInternalDto> candidates = matching.stream()
+                .filter(p -> isEligible(p, lastDonation.get(p.userId())))
                 .toList();
         if (candidates.isEmpty()) return null;
 
@@ -138,6 +153,32 @@ public class OfferService {
         if (o.getStatus() != OfferStatus.PENDING) throw ApiException.conflict("You already answered this request.");
         if (!o.getRequest().isOpen()) throw ApiException.conflict("This request is no longer open.");
         return o;
+    }
+    /** Donors whose offers nobody answered within the timeout lose them; each request goes to the next closest donor. */
+    @Transactional
+    public int expireStale(int timeoutMinutes) {
+        List<RequestOffer> stale = offers.findStale(OfferStatus.PENDING,
+                LocalDateTime.now().minusMinutes(timeoutMinutes), RequestStatus.OPEN);
+        for (RequestOffer o : stale) {
+            o.expire();
+            dispatch(o.getRequest());
+        }
+        return stale.size();
+    }
+
+    /** Last confirmed donation per donor (donors who never donated are absent from the map). */
+    private Map<Long, LocalDate> lastDonations(List<DonorProfileInternalDto> donors) {
+        Map<Long, LocalDate> result = new HashMap<>();
+        for (Object[] row : offers.findLastDonationDates(donors.stream().map(DonorProfileInternalDto::userId).toList()))
+            result.put((Long) row[0], (LocalDate) row[1]);
+        return result;
+    }
+
+    /** The waiting time between two donations depends on gender; an unknown gender uses the longer delay. */
+    private boolean isEligible(DonorProfileInternalDto p, LocalDate last) {
+        if (last == null) return true;
+        int days = p.gender() == Gender.MALE ? menWaitingDays : womenWaitingDays;
+        return !LocalDate.now().isBefore(last.plusDays(days));
     }
 
     private static double km(DonorProfileInternalDto p, BloodRequest r) {

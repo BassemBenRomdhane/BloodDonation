@@ -9,6 +9,8 @@ import org.springframework.data.repository.query.Param;
 import tn.blooddonation.common.enums.OfferStatus;
 import tn.blooddonation.common.enums.RequestStatus;
 import tn.blooddonation.request.entity.RequestOffer;
+import java.time.LocalDateTime;
+import java.util.Collection;
 
 public interface RequestOfferRepository extends JpaRepository<RequestOffer, Long> {
     /** Donors who were already asked for this request (never asked twice). */
@@ -33,6 +35,17 @@ public interface RequestOfferRepository extends JpaRepository<RequestOffer, Long
 
     @Query("select count(o) from RequestOffer o where o.request.id = :requestId and o.donationConfirmed = true")
     long countConfirmedForRequest(@Param("requestId") Long requestId);
+    
+    /** Most recent confirmed donation of each given donor: rows of [donorId, lastDonationDate]. */
+    @Query("select o.donorId, max(o.donationDate) from RequestOffer o "
+            + "where o.donorId in :donorIds and o.donationConfirmed = true group by o.donorId")
+    List<Object[]> findLastDonationDates(@Param("donorIds") Collection<Long> donorIds);
+
+    /** PENDING offers sent before {@code limit}, on requests that are still open (nobody answered in time). */
+    @Query("select o from RequestOffer o join fetch o.request r "
+            + "where o.status = :status and o.createdAt < :limit and r.status = :requestStatus")
+    List<RequestOffer> findStale(@Param("status") OfferStatus status, @Param("limit") LocalDateTime limit,
+                                 @Param("requestStatus") RequestStatus requestStatus);
 
     @Modifying
     @Query("delete from RequestOffer o where o.donorId = :donorId")

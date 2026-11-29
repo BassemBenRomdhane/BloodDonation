@@ -152,6 +152,14 @@ public class BloodRequestService {
                 requests.countByStatus(RequestStatus.CANCELLED),
                 byGroup);
     }
+    
+    /** Closes (as CANCELLED, with an explanatory reason) every open request whose date has passed. */
+    @Transactional
+    public int closeExpired() {
+        List<BloodRequest> expired = requests.findByStatusAndNeededByBefore(RequestStatus.OPEN, LocalDate.now());
+        expired.forEach(BloodRequest::expire);
+        return expired.size();
+    }
 
     // ------------------------------------------------------------ helpers
 

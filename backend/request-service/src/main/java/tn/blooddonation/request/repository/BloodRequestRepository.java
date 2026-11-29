@@ -19,6 +19,8 @@ public interface BloodRequestRepository extends JpaRepository<BloodRequest, Long
     List<BloodRequest> findByClosedAtGreaterThanEqual(LocalDateTime since);
     long countByStatus(RequestStatus status);
     long countByStatusAndUrgencyIn(RequestStatus status, Collection<Urgency> urgencies);
+    /** Open requests whose date has passed (closed automatically by the scheduler). */
+    List<BloodRequest> findByStatusAndNeededByBefore(RequestStatus status, LocalDate date);
 
     /** Requests a donor may answer: OPEN and not past their date (only verified hospitals can publish). */
     @Query("select r from BloodRequest r where r.status = :status and r.neededBy >= :today order by r.createdAt desc")

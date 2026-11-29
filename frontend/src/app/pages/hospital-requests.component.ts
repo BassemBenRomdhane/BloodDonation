@@ -147,6 +147,7 @@ const FILTERS: [string, string][] = [['ALL', 'All'], ['OPEN', 'Open'], ['FULFILL
               <div class="muted small">Needed by {{ fmtDate(r.neededBy) }} · published {{ fmtDate(r.createdAt) }}</div>
               @if (r.notes) { <p class="req-notes">{{ r.notes }}</p> }
               @if (r.cancelledByAdmin) { <p class="small err-text">Cancelled by an administrator: {{ r.cancelReason }}</p> }
+              @if (!r.cancelledByAdmin && r.cancelReason) { <p class="small muted">{{ r.cancelReason }}</p> }
               <app-donor-offers [offers]="offersOf(r.id)" [open]="r.status === 'OPEN'" (confirm)="confirmDonation($event.offer, $event.date)" />
             </div>
             @if (r.status === 'OPEN') {
