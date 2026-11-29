@@ -21,7 +21,7 @@ export interface BloodRequest {
 export interface HospitalOffer {
   id: number; requestId: number; status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | string;
   donorName: string | null; donorPhone: string | null; donorLatitude: number | null; donorLongitude: number | null;
-  distanceKm: number | null; respondedAt: string | null; donationConfirmed: boolean;
+  distanceKm: number | null; createdAt: string; respondedAt: string | null; donationConfirmed: boolean;
 }
 
 export interface AdminUser { id: number; fullName: string; email: string; role: Role; status: string }

@@ -47,6 +47,14 @@ public interface RequestOfferRepository extends JpaRepository<RequestOffer, Long
     List<RequestOffer> findStale(@Param("status") OfferStatus status, @Param("limit") LocalDateTime limit,
                                  @Param("requestStatus") RequestStatus requestStatus);
 
+    long countByStatus(OfferStatus status);
+
+    long countByDonationConfirmedTrue();
+
+    /** Rows of [createdAt, respondedAt] for every offer a donor answered (accepted or declined). */
+    @Query("select o.createdAt, o.respondedAt from RequestOffer o where o.respondedAt is not null")
+    List<Object[]> findResponseTimes();
+
     @Modifying
     @Query("delete from RequestOffer o where o.donorId = :donorId")
     void deleteByDonorId(@Param("donorId") Long donorId);

@@ -13,9 +13,12 @@ import { AlertComponent, FieldComponent, RequestStatusBadgeComponent, UrgencyBad
   imports: [FormsModule],
   template: `
     <div class="offers small">
+      @if (offers.length > 0) {
+        <div class="muted">{{ offers.length }} donor{{ offers.length > 1 ? 's' : '' }} alerted · {{ accepted.length }} accepted · {{ declined }} declined</div>
+      }
       @for (o of accepted; track o.id) {
         <div>
-          ✅ <b>{{ o.donorName }}</b> accepted{{ o.donorPhone ? ' · ' + o.donorPhone : '' }}
+          ✅ <b>{{ o.donorName }}</b> accepted{{ o.donorPhone ? ' · ' + o.donorPhone : '' }}{{ answeredIn(o) }}
           @if (o.donationConfirmed) {
             <span class="badge badge-fulfilled" style="margin-left: 8px">Donation confirmed</span>
           } @else {
@@ -55,6 +58,13 @@ export class DonorOffersComponent {
   get accepted() { return this.offers.filter((o) => o.status === 'ACCEPTED'); }
   get declined() { return this.offers.filter((o) => o.status === 'DECLINED').length; }
   get waiting() { return this.offers.some((o) => o.status === 'PENDING'); }
+
+  /** US18: how long the donor took to answer, e.g. " · answered in 12 min". */
+  answeredIn(o: HospitalOffer): string {
+    if (!o.respondedAt || !o.createdAt) return '';
+    const min = Math.max(0, Math.round((new Date(o.respondedAt).getTime() - new Date(o.createdAt).getTime()) / 60000));
+    return min < 1 ? ' · answered in under 1 min' : min < 60 ? ` · answered in ${min} min` : ` · answered in ${Math.floor(min / 60)} h ${min % 60} min`;
+  }
 
   mapEmbed(o: HospitalOffer): SafeResourceUrl {
     const url = `https://maps.google.com/maps?q=${o.donorLatitude},${o.donorLongitude}&z=15&output=embed`;

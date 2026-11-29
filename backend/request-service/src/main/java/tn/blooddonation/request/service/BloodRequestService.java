@@ -145,12 +145,14 @@ public class BloodRequestService {
         Map<String, Long> byGroup = new LinkedHashMap<>();
         for (BloodGroup g : BloodGroup.values()) byGroup.put(g.getLabel(), 0L);
         requests.findByStatus(RequestStatus.OPEN).forEach(r -> byGroup.merge(r.getBloodGroup().getLabel(), 1L, Long::sum));
+        tn.blooddonation.request.dto.OfferStatsDto o = offerService.stats();
         return new RequestStatsDto(
                 requests.countByStatus(RequestStatus.OPEN),
                 requests.countByStatusAndUrgencyIn(RequestStatus.OPEN, EnumSet.of(Urgency.URGENT, Urgency.CRITICAL)),
                 requests.countByStatus(RequestStatus.FULFILLED),
                 requests.countByStatus(RequestStatus.CANCELLED),
-                byGroup);
+                byGroup,
+                o.sent(), o.accepted(), o.declined(), o.acceptanceRate(), o.avgResponseMinutes(), o.donationsConfirmed());
     }
     
     /** Closes (as CANCELLED, with an explanatory reason) every open request whose date has passed. */

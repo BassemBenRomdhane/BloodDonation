@@ -31,6 +31,12 @@ type Filters = typeof NO_FILTERS;
         <div class="stat info"><b>{{ stats.fulfilled }}</b><span>Fulfilled</span></div>
         <div class="stat off"><b>{{ stats.cancelled }}</b><span>Cancelled</span></div>
       </div>
+      <div class="stats four">
+        <div class="stat"><b>{{ stats.offersSent }}</b><span>Requests sent to donors</span></div>
+        <div class="stat ok"><b>{{ stats.acceptanceRate != null ? stats.acceptanceRate + '%' : '–' }}</b><span>Acceptance rate ({{ stats.offersAccepted }} accepted, {{ stats.offersDeclined }} declined)</span></div>
+        <div class="stat info"><b>{{ stats.avgResponseMinutes != null ? stats.avgResponseMinutes + ' min' : '–' }}</b><span>Average response time</span></div>
+        <div class="stat ok"><b>{{ stats.donationsConfirmed }}</b><span>Donations confirmed</span></div>
+      </div>
       <div class="card">
         <h2>Open requests by blood group</h2>
         <div class="bars">

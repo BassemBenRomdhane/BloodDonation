@@ -10,7 +10,7 @@ import tn.blooddonation.request.entity.RequestOffer;
 /** What a hospital sees of an offer: donor name, phone and location only once the donor has ACCEPTED. */
 public record HospitalOfferResponse(Long id, Long requestId, OfferStatus status, String donorName, String donorPhone,
                                     Double donorLatitude, Double donorLongitude, Double distanceKm,
-                                    LocalDateTime respondedAt, boolean donationConfirmed, LocalDate donationDate) {
+                                    LocalDateTime createdAt, LocalDateTime respondedAt, boolean donationConfirmed, LocalDate donationDate) {
     /** donorUser / donor are only looked up (and only used) for ACCEPTED offers; they may be null. */
     public static HospitalOfferResponse of(RequestOffer o, UserSummaryDto donorUser, DonorProfileInternalDto donor) {
         boolean accepted = o.getStatus() == OfferStatus.ACCEPTED;
@@ -19,6 +19,6 @@ public record HospitalOfferResponse(Long id, Long requestId, OfferStatus status,
                 accepted && donorUser != null ? donorUser.phone() : null,
                 accepted && donor != null ? donor.latitude() : null,
                 accepted && donor != null ? donor.longitude() : null,
-                o.getDistanceKm(), o.getRespondedAt(), o.isDonationConfirmed(), o.getDonationDate());
+                o.getDistanceKm(), o.getCreatedAt(), o.getRespondedAt(), o.isDonationConfirmed(), o.getDonationDate());
     }
 }

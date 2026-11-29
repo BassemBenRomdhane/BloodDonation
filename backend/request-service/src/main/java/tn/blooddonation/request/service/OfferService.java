@@ -142,6 +142,25 @@ public class OfferService {
         return offers.findConfirmedByDonor(donorId).stream().map(DonationResponse::of).toList();
     }
 
+    /** US20: offers sent, acceptance rate (accepted / answered) and average answer time in minutes. */
+    @Transactional(readOnly = true)
+    public tn.blooddonation.request.dto.OfferStatsDto stats() {
+        long accepted = offers.countByStatus(OfferStatus.ACCEPTED);
+        long declined = offers.countByStatus(OfferStatus.DECLINED);
+        long answered = accepted + declined;
+        Double rate = answered == 0 ? null : Math.round(1000.0 * accepted / answered) / 10.0;
+        List<Object[]> times = offers.findResponseTimes();
+        Double avg = null;
+        if (!times.isEmpty()) {
+            double seconds = 0;
+            for (Object[] t : times)
+                seconds += java.time.Duration.between((java.time.LocalDateTime) t[0], (java.time.LocalDateTime) t[1]).getSeconds();
+            avg = Math.round(seconds / times.size() / 6.0) / 10.0; // minutes, one decimal
+        }
+        return new tn.blooddonation.request.dto.OfferStatsDto(offers.count(), accepted, declined, rate, avg,
+                offers.countByDonationConfirmedTrue());
+    }
+
     /** Called when a donor deletes their account. */
     @Transactional
     public void deleteForDonor(Long donorId) { offers.deleteByDonorId(donorId); }
